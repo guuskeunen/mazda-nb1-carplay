@@ -121,57 +121,182 @@ const TILES=[
   ['Settings','#9aa3af','#6b7280','\u2699'],
   ['Calendar','#ff6b6b','#d23a3a','\u25a6'],
 ];
-let tileRects=[];
+let view='home';      // 'home' or an app name
+let hitZones=[];      // [{x,y,w,h, action, label}] in PANEL (480x272) coords
 function drawOff(){ctx.fillStyle='#000';ctx.fillRect(0,0,480,272);
   ctx.fillStyle='#333';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText('— screen off —',240,140);ctx.textAlign='left';}
 function drawConnecting(t){ctx.fillStyle='#0a0c10';ctx.fillRect(0,0,480,272);
   ctx.fillStyle='#7cc5ff';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText(t,240,140);ctx.textAlign='left';}
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
   ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
-function drawHome(){
+const byName=n=>TILES.find(t=>t[0]===n);
+function card(x,y,w,h,r,fill){ctx.fillStyle=fill;roundRect(x,y,w,h,r);ctx.fill();}
+function txt(str,x,y,col,px,bold,align){ctx.fillStyle=col;ctx.textAlign=align||'left';
+  ctx.font=`${bold?'bold ':''}${px}px -apple-system,sans-serif`;ctx.fillText(str,x,y);}
+
+// soft gradient wallpaper with glow blobs — shared by every screen
+function wallpaper(cw,ch){
+  const g=ctx.createLinearGradient(0,0,cw,ch);
+  g.addColorStop(0,'#1e2740');g.addColorStop(.55,'#131a28');g.addColorStop(1,'#090c12');
+  ctx.fillStyle=g;ctx.fillRect(0,0,cw,ch);
+  const blob=(x,y,r,c)=>{const rg=ctx.createRadialGradient(x,y,0,x,y,r);
+    rg.addColorStop(0,c);rg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();};
+  blob(cw*0.82,ch*0.16,cw*0.46,'rgba(66,133,244,.22)');
+  blob(cw*0.10,ch*0.98,cw*0.42,'rgba(233,78,110,.13)');
+}
+// CarPlay-style left rail; returns rail width + the home-dot hit zone (local coords)
+function drawRail(cw,ch,s){
+  const rail=48*s;
+  const sg=ctx.createLinearGradient(0,0,rail,0);sg.addColorStop(0,'rgba(8,11,16,.78)');sg.addColorStop(1,'rgba(22,27,36,.32)');
+  ctx.fillStyle=sg;ctx.fillRect(0,0,rail,ch);
+  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font=`bold ${13*s}px -apple-system,sans-serif`;ctx.fillText('9:41',rail/2,19*s);
+  for(let i=0;i<4;i++){ctx.fillStyle=i<3?'#dfe4ea':'#4a515c';ctx.beginPath();ctx.arc(rail/2-9*s+i*6.5*s,31*s,1.9*s,0,7);ctx.fill();}
+  const hx=rail/2,hy=ch-19*s,hr=10*s;
+  ctx.strokeStyle='#aeb6c2';ctx.lineWidth=1.6*s;ctx.beginPath();ctx.arc(hx,hy,hr,0,7);ctx.stroke();
+  for(let a=0;a<4;a++){const dx=(a%2?1:-1)*3.3*s,dy=(a<2?-1:1)*3.3*s;ctx.fillStyle='#aeb6c2';ctx.beginPath();ctx.arc(hx+dx,hy+dy,1.4*s,0,7);ctx.fill();}
+  return {rail,home:{x:hx-hr,y:hy-hr,w:2*hr,h:2*hr,action:'home',label:'home'}};
+}
+function appTitle(t,x,s){txt(t,x,18*s,'#fff',15*s,true);txt('\u2039 home',x,30*s,'#8b93a0',9*s);}
+
+// ---- home grid ----
+function drawHomeGrid(cw,ch,s,rail){
+  const gx0=rail+15*s,gy0=11*s,aw=cw-gx0-13*s,ah=ch-gy0-7*s,cols=4,rows=2;
+  const cwid=aw/cols,chei=ah/rows,icon=Math.min(cwid,chei*0.74)*0.82;
+  const zones=[];
+  TILES.forEach((t,i)=>{const r=Math.floor(i/cols),c=i%cols;
+    const x=gx0+c*cwid+cwid/2,y=gy0+r*chei+icon/2+2*s;
+    ctx.fillStyle='rgba(0,0,0,.35)';roundRect(x-icon/2,y-icon/2+2*s,icon,icon,icon*0.28);ctx.fill();
+    const g=ctx.createLinearGradient(0,y-icon/2,0,y+icon/2);g.addColorStop(0,t[1]);g.addColorStop(1,t[2]);
+    ctx.fillStyle=g;roundRect(x-icon/2,y-icon/2,icon,icon,icon*0.28);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.12)';roundRect(x-icon/2,y-icon/2,icon,icon*0.42,icon*0.28);ctx.fill();
+    txt(t[3],x,y+icon*0.02,'#fff',icon*0.52,false,'center');
+    txt(t[0],x,y+icon/2+10*s,'#e7ebf0',9.5*s,false,'center');
+    zones.push({name:t[0],x:x-icon/2,y:y-icon/2,w:icon,h:icon,action:'open:'+t[0],label:t[0]});});
+  return zones;
+}
+
+// ---- per-app screens (generic layouts, no Apple assets) ----
+function phoneScreen(w,h,s,push){
+  const recents=[['Mum','mobile','9:02'],['Garage','+31 20 555 019','Yesterday'],['Anna','mobile','Mon'],['Voicemail','1 new','Mon']];
+  const rh=Math.min(h/4.6,25*s);
+  recents.forEach((r,i)=>{const y=i*rh*1.1;card(0,y,w-rh*1.4,rh,6*s,'rgba(255,255,255,.06)');
+    txt(r[0],10*s,y+rh*0.44,'#fff',11*s,true);txt(r[1],10*s,y+rh*0.82,'#9aa3af',8.5*s);
+    txt(r[2],w-rh*1.6,y+rh*0.6,'#9aa3af',8.5*s,false,'right');});
+  const cx=w-rh*0.7,cy=h-rh*0.75,cr=rh*0.7;
+  const g=ctx.createLinearGradient(cx,cy-cr,cx,cy+cr);g.addColorStop(0,'#5ed16a');g.addColorStop(1,'#2fa63f');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,cr,0,7);ctx.fill();
+  txt('\u260e',cx,cy+cr*0.35,'#fff',cr,false,'center');
+  push({x:cx-cr,y:cy-cr,w:2*cr,h:2*cr,label:'Call'});
+}
+function musicScreen(w,h,s,t,push){
+  const art=Math.min(h*0.64,w*0.36);
+  const g=ctx.createLinearGradient(0,0,art,art);g.addColorStop(0,t[1]);g.addColorStop(1,t[2]);
+  ctx.fillStyle=g;roundRect(0,0,art,art,10*s);ctx.fill();
+  txt('\u266b',art/2,art*0.62,'rgba(255,255,255,.85)',art*0.4,false,'center');
+  const tx=art+14*s,pw=w-tx;
+  txt('Midnight City',tx,16*s,'#fff',13*s,true);
+  txt('M83 \u2014 Hurry Up, We\u2019re Dreaming',tx,30*s,'#9aa3af',9*s);
+  const py=art*0.6;card(tx,py,pw,3*s,2*s,'rgba(255,255,255,.18)');card(tx,py,pw*0.4,3*s,2*s,'#5a9bff');
+  txt('1:48',tx,py+13*s,'#9aa3af',8*s);txt('-2:42',tx+pw,py+13*s,'#9aa3af',8*s,false,'right');
+  const cy=art*0.92,mid=tx+pw/2,gap=pw*0.26;
+  txt('\u23ee',mid-gap,cy,'#e7ebf0',15*s,false,'center');
+  const pr=12*s;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mid,cy-pr*0.35,pr,0,7);ctx.fill();
+  txt('\u25b6',mid,cy+pr*0.1,'#111',pr*0.9,false,'center');
+  txt('\u23ed',mid+gap,cy,'#e7ebf0',15*s,false,'center');
+  push({x:mid-pr,y:cy-pr*1.1,w:2*pr,h:2*pr,label:'Play / Pause'});
+}
+function mapsScreen(w,h,s,push){
+  ctx.save();roundRect(0,0,w,h,8*s);ctx.clip();
+  card(0,0,w,h,8*s,'#11301d');
+  ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=5*s;
+  for(let i=-1;i<5;i++){ctx.beginPath();ctx.moveTo(i*w/4,0);ctx.lineTo(i*w/4+w*0.3,h);ctx.stroke();}
+  for(let j=0;j<4;j++){ctx.beginPath();ctx.moveTo(0,j*h/3);ctx.lineTo(w,j*h/3-h*0.1);ctx.stroke();}
+  ctx.strokeStyle='#4a9bff';ctx.lineWidth=5*s;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(w*0.2,h);ctx.lineTo(w*0.3,h*0.55);ctx.lineTo(w*0.62,h*0.5);ctx.lineTo(w*0.7,h*0.12);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(w*0.2,h,7*s,0,7);ctx.fill();
+  ctx.fillStyle='#4a9bff';ctx.beginPath();ctx.arc(w*0.2,h,4*s,0,7);ctx.fill();
+  ctx.restore();
+  card(6*s,6*s,w*0.64,26*s,6*s,'rgba(8,12,18,.85)');
+  txt('\u21b1',15*s,25*s,'#5ed16a',17*s,true);
+  txt('Turn right \u2014 Hoofdstraat',30*s,16*s,'#fff',10*s,true);
+  txt('300 m',30*s,28*s,'#9aa3af',8.5*s);
+  const bx=w-17*s,by=h-17*s,br=13*s;
+  card(bx-br,by-br,2*br,2*br,br,'rgba(8,12,18,.85)');
+  txt('\u2316',bx,by+br*0.38,'#4a9bff',br,false,'center');
+  push({x:bx-br,y:by-br,w:2*br,h:2*br,label:'Re-center'});
+}
+function messagesScreen(w,h,s,push){
+  const msgs=[['in','On my way!'],['out','Cool, see you at 7'],['in','Bring the charger?'],['out','Already packed']];
+  let y=2*s;const bw=w*0.62;
+  msgs.forEach(m=>{const inc=m[0]==='in';ctx.font=`${10*s}px -apple-system,sans-serif`;
+    const tw=Math.min(ctx.measureText(m[1]).width+16*s,bw);const x=inc?0:w-tw;
+    card(x,y,tw,20*s,9*s,inc?'rgba(255,255,255,.12)':'#2f6fe0');
+    txt(m[1],x+8*s,y+13*s,'#fff',10*s);y+=26*s;});
+}
+function settingsScreen(w,h,s,push){
+  const rows=[['Wi-Fi','MazdaPi',true],['Bluetooth','iPhone',true],['Do Not Disturb','',false],['Dark appearance','',true]];
+  const rh=Math.min(h/4.4,24*s);
+  rows.forEach((r,i)=>{const y=i*rh*1.12;card(0,y,w,rh,6*s,'rgba(255,255,255,.06)');
+    txt(r[0],10*s,y+(r[1]?rh*0.44:rh*0.62),'#fff',10.5*s);
+    if(r[1])txt(r[1],10*s,y+rh*0.82,'#8b93a0',8.5*s);
+    const tw=24*s,tx=w-tw-10*s,ty=y+rh/2-6*s;
+    card(tx,ty,tw,12*s,6*s,r[2]?'#34c759':'rgba(255,255,255,.2)');
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(r[2]?tx+tw-6*s:tx+6*s,ty+6*s,5*s,0,7);ctx.fill();
+    push({x:tx,y:ty,w:tw,h:12*s,label:r[0]+(r[2]?' → off':' → on')});});
+}
+function calendarScreen(w,h,s,push){
+  const evs=[['08:30','Standup','#5a9bff'],['11:00','Garage \u2014 oil service','#ff6b6b'],['14:30','Pick up kids','#5ed16a'],['19:00','Dinner','#ffa64d']];
+  const rh=Math.min(h/4.4,24*s);
+  evs.forEach((e,i)=>{const y=i*rh*1.12;txt(e[0],0,y+rh*0.62,'#9aa3af',9*s);
+    card(30*s,y,w-30*s,rh,6*s,'rgba(255,255,255,.06)');
+    ctx.fillStyle=e[2];roundRect(30*s,y,4*s,rh,2*s);ctx.fill();
+    txt(e[1],40*s,y+rh*0.62,'#fff',10*s);});
+}
+function listScreen(w,h,s,t,items,push){
+  const rh=Math.min(h/4.4,24*s);
+  items.forEach((it,i)=>{const y=i*rh*1.12;card(0,y,w,rh,6*s,'rgba(255,255,255,.06)');
+    const g=ctx.createLinearGradient(0,y,0,y+rh);g.addColorStop(0,t[1]);g.addColorStop(1,t[2]);
+    ctx.fillStyle=g;roundRect(6*s,y+rh*0.18,rh*0.64,rh*0.64,4*s);ctx.fill();
+    txt(it,rh*0.9,y+rh*0.62,'#fff',10.5*s);push({x:0,y:y,w:w,h:rh,label:it});});
+}
+function genericScreen(w,h,s,t,push){
+  const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,t[1]);g.addColorStop(1,t[2]);
+  ctx.fillStyle=g;roundRect(0,h*0.18,w,h*0.64,10*s);ctx.fill();
+  txt(t[3],w/2,h*0.58,'rgba(255,255,255,.9)',h*0.3,false,'center');
+}
+function drawApp(name,cw,ch,s,rail){
+  const x0=rail+15*s,w=cw-x0-13*s,top=38*s,bh=ch-top-7*s;
+  const t=byName(name)||['App','#5a9bff','#2f6fe0','\u25a0'];
+  appTitle(name,x0,s);
+  const zones=[];const push=z=>zones.push({...z,x:z.x+x0,y:z.y+top});
+  ctx.save();ctx.translate(x0,top);
+  switch(name){
+    case 'Phone': phoneScreen(w,bh,s,push); break;
+    case 'Music': case 'Now Playing': musicScreen(w,bh,s,byName('Music'),push); break;
+    case 'Maps': mapsScreen(w,bh,s,push); break;
+    case 'Messages': messagesScreen(w,bh,s,push); break;
+    case 'Settings': settingsScreen(w,bh,s,push); break;
+    case 'Calendar': calendarScreen(w,bh,s,push); break;
+    case 'Podcasts': listScreen(w,bh,s,t,['The Daily','Darknet Diaries','Lex Fridman','Reply All'],push); break;
+    default: genericScreen(w,bh,s,t,push);
+  }
+  ctx.restore();ctx.textAlign='left';
+  return zones;
+}
+
+// ---- top-level screen compositor ----
+function drawScreen(){
   contentBox=fitBox(SRC[0],SRC[1]);const[ox,oy,x1,y1]=contentBox;const cw=x1-ox,ch=y1-oy;const s=cw/480;
   ctx.fillStyle='#000';ctx.fillRect(0,0,480,272);
   ctx.save();ctx.translate(ox,oy);
-  // wallpaper
-  const wp=ctx.createLinearGradient(0,0,0,ch);wp.addColorStop(0,'#1a2130');wp.addColorStop(1,'#0b0e14');
-  ctx.fillStyle=wp;ctx.fillRect(0,0,cw,ch);
-  // left sidebar (clock + status + home dot), like CarPlay's rail
-  const rail=50*s;
-  const sg=ctx.createLinearGradient(0,0,rail,0);sg.addColorStop(0,'#11151c');sg.addColorStop(1,'#161b24');
-  ctx.fillStyle=sg;ctx.fillRect(0,0,rail,ch);
-  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font=`bold ${14*s}px -apple-system,sans-serif`;
-  ctx.fillText('9:41',rail/2,22*s);
-  // signal dots
-  for(let i=0;i<4;i++){ctx.fillStyle=i<3?'#dfe4ea':'#4a515c';
-    ctx.beginPath();ctx.arc(rail/2-10*s+i*7*s,36*s,2*s,0,7);ctx.fill();}
-  // home/grid dot at bottom
-  ctx.strokeStyle='#8a93a2';ctx.lineWidth=2*s;
-  ctx.beginPath();ctx.arc(rail/2,ch-22*s,10*s,0,7);ctx.stroke();
-  for(let a=0;a<4;a++){const dx=(a%2?1:-1)*3.5*s,dy=(a<2?-1:1)*3.5*s;
-    ctx.fillStyle='#8a93a2';ctx.beginPath();ctx.arc(rail/2+dx,ch-22*s+dy,1.6*s,0,7);ctx.fill();}
-  // app grid 4x2
-  const gx0=rail+16*s,gy0=12*s,aw=cw-gx0-14*s,ah=ch-gy0-8*s,cols=4,rows=2;
-  const cwid=aw/cols,chei=ah/rows,icon=Math.min(cwid,chei*0.74)*0.82;
-  tileRects=[];
-  TILES.forEach((t,i)=>{const r=Math.floor(i/cols),c=i%cols;
-    const x=gx0+c*cwid+cwid/2,y=gy0+r*chei+icon/2+2*s;
-    // shadow
-    ctx.fillStyle='rgba(0,0,0,.35)';roundRect(x-icon/2,y-icon/2+2*s,icon,icon,icon*0.28);ctx.fill();
-    // squircle with gradient
-    const g=ctx.createLinearGradient(0,y-icon/2,0,y+icon/2);g.addColorStop(0,t[1]);g.addColorStop(1,t[2]);
-    ctx.fillStyle=g;roundRect(x-icon/2,y-icon/2,icon,icon,icon*0.28);ctx.fill();
-    // subtle top gloss
-    ctx.fillStyle='rgba(255,255,255,.12)';roundRect(x-icon/2,y-icon/2,icon,icon*0.42,icon*0.28);ctx.fill();
-    // glyph
-    ctx.fillStyle='#fff';ctx.font=`${icon*0.52}px -apple-system,sans-serif`;
-    ctx.fillText(t[3],x,y+icon*0.02);
-    // label
-    ctx.fillStyle='#e7ebf0';ctx.font=`${9.5*s}px -apple-system,sans-serif`;
-    ctx.fillText(t[0],x,y+icon/2+10*s);
-    tileRects.push({name:t[0],x:ox+x-icon/2,y:oy+y-icon/2,w:icon,h:icon});});
+  wallpaper(cw,ch);
+  const sb=drawRail(cw,ch,s);
+  let zones=[sb.home];
+  zones=zones.concat(view==='home'?drawHomeGrid(cw,ch,s,sb.rail):drawApp(view,cw,ch,s,sb.rail));
   ctx.restore();ctx.textAlign='left';
   if(ox>0){ctx.fillStyle='#000';ctx.fillRect(0,0,ox,272);ctx.fillRect(480-ox,0,ox,272);}
   if(oy>0){ctx.fillStyle='#000';ctx.fillRect(0,0,480,oy);ctx.fillRect(0,272-oy,480,oy);}
+  hitZones=zones.map(z=>({...z,x:z.x+ox,y:z.y+oy}));
 }
 
 // ---- real CarPlay frame/recording loaded by the user (stays in-browser) ----
@@ -184,9 +309,9 @@ function drawLive(){
   ctx.fillStyle='#000';ctx.fillRect(0,0,480,272);
   try{ctx.drawImage(live.el,ox,oy,x1-ox,y1-oy);}catch(e){}
   if(live.kind==='img') quantize565();  // authentic RGB565 panel banding for stills
-  tileRects=[];
+  hitZones=[];
 }
-function renderScreen(){if(state!=='home')return; live?drawLive():drawHome();}
+function renderScreen(){if(state!=='home')return; live?drawLive():drawScreen();}
 function liveLoop(){if(live&&live.kind==='vid'&&state==='home'){drawLive();requestAnimationFrame(liveLoop);}}
 
 async function powerOn(){
@@ -211,9 +336,9 @@ async function powerOn(){
   log('BOX','publish: video 960x540, hid touch+knob, audio','dim');await sleep(300);
   log('HU','user presses NAV → SelectSource(NAV)');await sleep(300);
   log('BOX','VideoControl.Start → streaming frames','box');await sleep(300);
-  state='home';statusEl.textContent='CarPlay — connected';renderScreen();
+  state='home';view='home';statusEl.textContent='CarPlay — connected';renderScreen();
   if(live&&live.kind==='vid')liveLoop();
-  log('HU',live?'frames flowing; real CarPlay frame on the panel. Tap it ↓':'frames flowing; 480×272 panel live. Tap a tile ↓','ok');
+  log('HU',live?'frames flowing; real CarPlay frame on the panel. Tap it ↓':'frames flowing; 480×272 panel live. Tap an app ↓','ok');
 }
 
 cv.addEventListener('click',e=>{
@@ -221,11 +346,15 @@ cv.addEventListener('click',e=>{
   const r=cv.getBoundingClientRect();
   const px=Math.round((e.clientX-r.left)/r.width*480), py=Math.round((e.clientY-r.top)/r.height*272);
   const nrm=panelToCarplay(px,py,contentBox);
-  const tile=tileRects.find(t=>px>=t.x&&px<=t.x+t.w&&py>=t.y&&py<=t.y+t.h);
   if(nrm===null){log('HU',`tap (${px},${py}) is in the black bar → IGNORED`,'bad');return;}
-  const tag=tile?'  ['+tile.name+']':(live?'  [live frame]':'');
+  const z=hitZones.find(z=>px>=z.x&&px<=z.x+z.w&&py>=z.y&&py<=z.y+z.h);
+  const tag=z?'  ['+(z.label||z.action)+']':(live?'  [live frame]':'');
   log('HU',`tap (${px},${py}) → normalized (${nrm[0]},${nrm[1]})${tag}`);
   log('BOX',`touch (${nrm[0]},${nrm[1]}) → forwarded to CarPlay dongle`,'box');
+  if(live||!z)return;                       // real frame: tap only maps, no mock nav
+  if(z.action==='home'){view='home';drawScreen();}
+  else if(z.action&&z.action.startsWith('open:')){view=z.action.slice(5);drawScreen();
+    log('BOX',`CarPlay app launch → ${view}`,'box');}
 });
 
 // drag a real CarPlay still/recording onto the screen — processed locally, never uploaded
@@ -249,7 +378,7 @@ const carBox=document.querySelector('.car');
 carBox.addEventListener('drop',e=>{if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
 
 document.getElementById('power').onclick=powerOn;
-document.getElementById('reset').onclick=()=>{state='off';statusEl.textContent='off';live=null;
+document.getElementById('reset').onclick=()=>{state='off';view='home';statusEl.textContent='off';live=null;
   document.getElementById('power').disabled=false;logEl.innerHTML='';drawOff();};
 drawOff();
 </script>
