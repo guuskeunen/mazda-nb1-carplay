@@ -1,4 +1,7 @@
-# NB1 CarPlay — Apple CarPlay on the factory screen of a TomTom-era Mazda
+# NB1 CarPlay — Apple CarPlay *for* a TomTom-era Mazda's factory screen
+
+> Independent, unofficial, open-source project. Apple CarPlay **for** these cars —
+> *compatible with* them, not a Mazda or Apple product and not affiliated with either.
 
 Turn a **Raspberry Pi** into the TomTom **NB1 ("Fuji") navigation box** so a
 2012–2016 Mazda (CX-5, 2, 3, 6, CX-9) that shipped with factory TomTom nav can run

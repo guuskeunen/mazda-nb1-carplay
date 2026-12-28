@@ -43,13 +43,30 @@ It scans a file **you provide** for the key record and writes `nb1_key.bin`
 > the PSK. The handshake is symmetric, so a shared random key proves the protocol
 > works with zero real-key material.
 
-## Trademarks
+## Trademarks & how the names are used
 
 "TomTom", "Mazda", "Apple" and "CarPlay" are trademarks of their respective
-owners. This is an independent, unofficial project, not affiliated with or
-endorsed by any of them. The USB VID/PID and identity strings exist only so the
-head unit recognises the interface; they assert no origin or endorsement. The
-emulator renders generic, non-branded UI and ships no Apple artwork.
+owners. **This is an independent, unofficial, open-source project. It is not a
+Mazda product, not an Apple product, and is not affiliated with, authorised by,
+sponsored by, or endorsed by Mazda, Apple, TomTom or Carlinkit.**
+
+Those names are used here **only nominatively** — to describe what this project is
+**compatible with** and **for**. The project is "Apple CarPlay **for** a TomTom-era
+Mazda," in the same sense a third-party phone case is "for" a given phone: the
+brand names identify the target hardware, they do not claim the project comes from
+those brands. We therefore:
+
+- always pair a brand name with "for" / "compatible with" / "unofficial," never
+  present the project *as* a Mazda or Apple offering;
+- never use the brands' logos, wordmark styling, or product imagery, and never
+  imply partnership or approval;
+- do not use a brand name as (or inside) the project name, package name, or any
+  domain we control — the project is **"NB1 CarPlay."**
+
+The USB VID/PID and identity strings exist only so the head unit recognises the
+interface; they assert no origin or endorsement. The emulator renders generic,
+non-branded UI and ships no Apple artwork. Genuine Apple CarPlay is produced by a
+user-supplied, separately-licensed Carlinkit MFi dongle, not by this project.
 
 ## No warranty
 
