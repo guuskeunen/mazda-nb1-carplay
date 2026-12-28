@@ -134,15 +134,21 @@ function card(x,y,w,h,r,fill){ctx.fillStyle=fill;roundRect(x,y,w,h,r);ctx.fill()
 function txt(str,x,y,col,px,bold,align){ctx.fillStyle=col;ctx.textAlign=align||'left';
   ctx.font=`${bold?'bold ':''}${px}px -apple-system,sans-serif`;ctx.fillText(str,x,y);}
 
-// soft gradient wallpaper with glow blobs — shared by every screen
+// vibrant CarPlay-style colour wallpaper — shared by every screen
 function wallpaper(cw,ch){
   const g=ctx.createLinearGradient(0,0,cw,ch);
-  g.addColorStop(0,'#1e2740');g.addColorStop(.55,'#131a28');g.addColorStop(1,'#090c12');
+  g.addColorStop(0,'#3a1c71');g.addColorStop(.5,'#2a4bd0');g.addColorStop(1,'#1b8a8f');
   ctx.fillStyle=g;ctx.fillRect(0,0,cw,ch);
   const blob=(x,y,r,c)=>{const rg=ctx.createRadialGradient(x,y,0,x,y,r);
     rg.addColorStop(0,c);rg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();};
-  blob(cw*0.82,ch*0.16,cw*0.46,'rgba(66,133,244,.22)');
-  blob(cw*0.10,ch*0.98,cw*0.42,'rgba(233,78,110,.13)');
+  blob(cw*0.86,ch*0.10,cw*0.55,'rgba(236,72,153,.55)');  // magenta
+  blob(cw*0.04,ch*0.96,cw*0.50,'rgba(56,189,248,.42)');  // cyan
+  blob(cw*0.46,ch*0.62,cw*0.40,'rgba(124,58,237,.32)');  // purple
+  blob(cw*0.97,ch*0.96,cw*0.30,'rgba(251,146,60,.32)');  // warm accent
+  // gentle vignette keeps icon labels legible over the bright colours
+  const v=ctx.createRadialGradient(cw/2,ch/2,ch*0.25,cw/2,ch/2,ch*0.95);
+  v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.38)');
+  ctx.fillStyle=v;ctx.fillRect(0,0,cw,ch);
 }
 // CarPlay-style left rail; returns rail width + the home-dot hit zone (local coords)
 function drawRail(cw,ch,s){
