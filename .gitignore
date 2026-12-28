@@ -1,0 +1,28 @@
+# --- NEVER commit keys or firmware (see docs/LEGAL.md) ---
+nb1_key.bin
+*.key
+key.txt
+# firmware / device images and config blobs (yours; keep them out)
+*.tlv
+*.img
+*.bin
+firmware/
+ttdaemon
+*.ko
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+
+# generated simulation output
+tools/sim/out/
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/

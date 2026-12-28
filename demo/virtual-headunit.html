@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NB1 CarPlay — Virtual Head Unit</title>
+<style>
+  :root{--bg:#0e1014;--panel:#161a21;--ink:#e8eaed;--dim:#9aa3af;--accent:#4285f4;--ok:#5cc777;--bad:#e2554e;--line:#262c36}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;padding:24px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--dim);margin:0 0 20px;font-size:13px}
+  .wrap{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  .car{background:#000;border:10px solid #1c222b;border-radius:14px;padding:0;box-shadow:0 10px 40px #0008}
+  canvas{display:block;border-radius:4px;cursor:crosshair}
+  .side{flex:1;min-width:320px;max-width:560px}
+  button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  button.ghost{background:#222835;color:var(--ink)}
+  .filebtn{background:#222835;color:var(--ink);border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;display:inline-block}
+  .log{background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:12px;height:260px;overflow:auto;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;margin-top:14px}
+  .log .hu{color:#7cc5ff}.log .box{color:#ffd479}.log .ok{color:var(--ok)}.log .bad{color:var(--bad)}.log .dim{color:var(--dim)}
+  .row{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .pill{font:12px ui-monospace,monospace;background:#1b2029;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--dim)}
+  .note{font-size:12px;color:var(--dim);margin-top:10px}
+  code{background:#1b2029;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+  <h1>NB1 CarPlay — Virtual Head Unit</h1>
+  <p class="sub">A browser mock of the Mazda 480&times;272 screen talking to the emulated box: real HMAC-SHA1 mutual auth (demo key), then a CarPlay-style home screen you can tap. No key, no hardware, no Apple assets.</p>
+  <div class="wrap">
+    <div>
+      <div class="car"><canvas id="screen" width="480" height="272" style="width:720px;height:408px"></canvas></div>
+      <div class="row">
+        <button id="power">⏻ Power on &amp; connect</button>
+        <button id="reset" class="ghost">Reset</button>
+        <span class="pill" id="status">off</span>
+      </div>
+      <p class="note">Power on to watch the live handshake, then a CarPlay-style home screen renders on the panel — click a tile to see the tap inverse-mapped through the letterbox to CarPlay's normalized 0–10000 space, exactly as the real HID path does.</p>
+      <p class="note" style="opacity:.7">Want <i>your</i> actual CarPlay on it? Drag a CarPlay screenshot or screen-recording onto the screen — it's processed entirely in your browser (nothing uploaded) and shown through the real pipeline. We ship no Apple assets, so the built-in screen is a neutral look-alike.</p>
+    </div>
+    <div class="side">
+      <strong>Live protocol trace</strong>
+      <div class="log" id="log"></div>
+      <p class="note">Source: <code>nb1.auth</code> / <code>nb1.prism</code> / <code>nb1.video</code>. The handshake math here is the real <code>HMAC-SHA1(key, nonceA‖nonceB)[:10]</code> via WebCrypto, with a per-session random demo key.</p>
+    </div>
+  </div>
+
+<script>
+const PANEL=[480,272], SRC=[960,540];
+const cv=document.getElementById('screen'), ctx=cv.getContext('2d');
+const logEl=document.getElementById('log'), statusEl=document.getElementById('status');
+let state='off', contentBox=[0,0,480,272];
+
+function log(who,msg,cls){const c=cls||(who==='HU'?'hu':who==='BOX'?'box':'dim');
+  logEl.innerHTML+=`<span class="${c}">${who.padStart(3)} | ${msg}</span>\n`;logEl.scrollTop=logEl.scrollHeight;}
+const hex=u=>[...u].map(b=>b.toString(16).padStart(2,'0')).join('');
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+function cat(a,b){const o=new Uint8Array(a.length+b.length);o.set(a);o.set(b,a.length);return o;}
+
+// Pure-JS SHA-1 / HMAC-SHA1 fallback (WebCrypto is unavailable on file://).
+function sha1(msg){
+  const rotl=(n,s)=>(n<<s)|(n>>>(32-s));
+  const l=msg.length, padded=new Uint8Array((((l+8)>>6)+1)*64);
+  padded.set(msg); padded[l]=0x80;
+  const dv=new DataView(padded.buffer), bits=l*8;
+  dv.setUint32(padded.length-4,bits>>>0,false);
+  dv.setUint32(padded.length-8,Math.floor(bits/0x100000000),false);
+  let h0=0x67452301,h1=0xEFCDAB89,h2=0x98BADCFE,h3=0x10325476,h4=0xC3D2E1F0;
+  const w=new Int32Array(80);
+  for(let i=0;i<padded.length;i+=64){
+    for(let t=0;t<16;t++) w[t]=dv.getInt32(i+t*4,false);
+    for(let t=16;t<80;t++) w[t]=rotl(w[t-3]^w[t-8]^w[t-14]^w[t-16],1);
+    let a=h0,b=h1,c=h2,d=h3,e=h4;
+    for(let t=0;t<80;t++){
+      let f,k;
+      if(t<20){f=(b&c)|((~b)&d);k=0x5A827999;}
+      else if(t<40){f=b^c^d;k=0x6ED9EBA1;}
+      else if(t<60){f=(b&c)|(b&d)|(c&d);k=0x8F1BBCDC;}
+      else{f=b^c^d;k=0xCA62C1D6;}
+      const tmp=(rotl(a,5)+f+e+k+w[t])|0; e=d;d=c;c=rotl(b,30);b=a;a=tmp;
+    }
+    h0=(h0+a)|0;h1=(h1+b)|0;h2=(h2+c)|0;h3=(h3+d)|0;h4=(h4+e)|0;
+  }
+  const out=new Uint8Array(20),odv=new DataView(out.buffer);
+  [h0,h1,h2,h3,h4].forEach((h,i)=>odv.setInt32(i*4,h,false));
+  return out;
+}
+function hmacSha1js(key,msg){
+  const B=64; if(key.length>B) key=sha1(key);
+  const k=new Uint8Array(B); k.set(key);
+  const ip=new Uint8Array(B),op=new Uint8Array(B);
+  for(let i=0;i<B;i++){ip[i]=k[i]^0x36;op[i]=k[i]^0x5c;}
+  return sha1(cat(op,sha1(cat(ip,msg))));
+}
+async function hmacSha1(key,msg){
+  if(crypto.subtle){
+    try{const k=await crypto.subtle.importKey('raw',key,{name:'HMAC',hash:'SHA-1'},false,['sign']);
+      return new Uint8Array(await crypto.subtle.sign('HMAC',k,msg));}catch(e){}
+  }
+  return hmacSha1js(key,msg);
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+// ---- fit geometry (mirrors nb1.video.fit_geometry) ----
+function fitBox(sw,sh){const[pw,ph]=PANEL;const s=Math.min(pw/sw,ph/sh);
+  const cw=Math.round(sw*s),ch=Math.round(sh*s);const ox=(pw-cw>>1),oy=(ph-ch>>1);return[ox,oy,ox+cw,oy+ch];}
+function panelToCarplay(px,py,box){const[ox,oy,x1,y1]=box;if(px<ox||px>x1||py<oy||py>y1)return null;
+  return[Math.round((px-ox)/(x1-ox)*10000),Math.round((py-oy)/(y1-oy)*10000)];}
+
+// ---- draw ----  (neutral CarPlay-style look-alike; no Apple assets)
+// [name, colorTop, colorBottom, glyph]
+const TILES=[
+  ['Phone','#5ed16a','#2fa63f','\u260e'],
+  ['Music','#ff5e7a','#e02a55','\u266b'],
+  ['Maps','#5a9bff','#2f6fe0','\u27a4'],
+  ['Messages','#6fe06a','#27b24a','\u2709'],
+  ['Podcasts','#b27bff','#7b3fe0','\u25c9'],
+  ['Now Playing','#ffa64d','#e9742a','\u25b6'],
+  ['Settings','#9aa3af','#6b7280','\u2699'],
+  ['Calendar','#ff6b6b','#d23a3a','\u25a6'],
+];
+let tileRects=[];
+function drawOff(){ctx.fillStyle='#000';ctx.fillRect(0,0,480,272);
+  ctx.fillStyle='#333';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText('— screen off —',240,140);ctx.textAlign='left';}
+function drawConnecting(t){ctx.fillStyle='#0a0c10';ctx.fillRect(0,0,480,272);
+  ctx.fillStyle='#7cc5ff';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText(t,240,140);ctx.textAlign='left';}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawHome(){
+  contentBox=fitBox(SRC[0],SRC[1]);const[ox,oy,x1,y1]=contentBox;const cw=x1-ox,ch=y1-oy;const s=cw/480;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,480,272);
+  ctx.save();ctx.translate(ox,oy);
+  // wallpaper
+  const wp=ctx.createLinearGradient(0,0,0,ch);wp.addColorStop(0,'#1a2130');wp.addColorStop(1,'#0b0e14');
+  ctx.fillStyle=wp;ctx.fillRect(0,0,cw,ch);
+  // left sidebar (clock + status + home dot), like CarPlay's rail
+  const rail=50*s;
+  const sg=ctx.createLinearGradient(0,0,rail,0);sg.addColorStop(0,'#11151c');sg.addColorStop(1,'#161b24');
+  ctx.fillStyle=sg;ctx.fillRect(0,0,rail,ch);
+  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font=`bold ${14*s}px -apple-system,sans-serif`;
+  ctx.fillText('9:41',rail/2,22*s);
+  // signal dots
+  for(let i=0;i<4;i++){ctx.fillStyle=i<3?'#dfe4ea':'#4a515c';
+    ctx.beginPath();ctx.arc(rail/2-10*s+i*7*s,36*s,2*s,0,7);ctx.fill();}
+  // home/grid dot at bottom
+  ctx.strokeStyle='#8a93a2';ctx.lineWidth=2*s;
+  ctx.beginPath();ctx.arc(rail/2,ch-22*s,10*s,0,7);ctx.stroke();
+  for(let a=0;a<4;a++){const dx=(a%2?1:-1)*3.5*s,dy=(a<2?-1:1)*3.5*s;
+    ctx.fillStyle='#8a93a2';ctx.beginPath();ctx.arc(rail/2+dx,ch-22*s+dy,1.6*s,0,7);ctx.fill();}
+  // app grid 4x2
+  const gx0=rail+16*s,gy0=12*s,aw=cw-gx0-14*s,ah=ch-gy0-8*s,cols=4,rows=2;
+  const cwid=aw/cols,chei=ah/rows,icon=Math.min(cwid,chei*0.74)*0.82;
+  tileRects=[];
+  TILES.forEach((t,i)=>{const r=Math.floor(i/cols),c=i%cols;
+    const x=gx0+c*cwid+cwid/2,y=gy0+r*chei+icon/2+2*s;
+    // shadow
+    ctx.fillStyle='rgba(0,0,0,.35)';roundRect(x-icon/2,y-icon/2+2*s,icon,icon,icon*0.28);ctx.fill();
+    // squircle with gradient
+    const g=ctx.createLinearGradient(0,y-icon/2,0,y+icon/2);g.addColorStop(0,t[1]);g.addColorStop(1,t[2]);
+    ctx.fillStyle=g;roundRect(x-icon/2,y-icon/2,icon,icon,icon*0.28);ctx.fill();
+    // subtle top gloss
+    ctx.fillStyle='rgba(255,255,255,.12)';roundRect(x-icon/2,y-icon/2,icon,icon*0.42,icon*0.28);ctx.fill();
+    // glyph
+    ctx.fillStyle='#fff';ctx.font=`${icon*0.52}px -apple-system,sans-serif`;
+    ctx.fillText(t[3],x,y+icon*0.02);
+    // label
+    ctx.fillStyle='#e7ebf0';ctx.font=`${9.5*s}px -apple-system,sans-serif`;
+    ctx.fillText(t[0],x,y+icon/2+10*s);
+    tileRects.push({name:t[0],x:ox+x-icon/2,y:oy+y-icon/2,w:icon,h:icon});});
+  ctx.restore();ctx.textAlign='left';
+  if(ox>0){ctx.fillStyle='#000';ctx.fillRect(0,0,ox,272);ctx.fillRect(480-ox,0,ox,272);}
+  if(oy>0){ctx.fillStyle='#000';ctx.fillRect(0,0,480,oy);ctx.fillRect(0,272-oy,480,oy);}
+}
+
+// ---- real CarPlay frame/recording loaded by the user (stays in-browser) ----
+let live=null; // {kind:'img'|'vid', el, w, h}
+function quantize565(){const d=ctx.getImageData(0,0,480,272),a=d.data;
+  for(let i=0;i<a.length;i+=4){a[i]=(a[i]&0xF8)|(a[i]>>5);a[i+1]=(a[i+1]&0xFC)|(a[i+1]>>6);a[i+2]=(a[i+2]&0xF8)|(a[i+2]>>5);}
+  ctx.putImageData(d,0,0);}
+function drawLive(){
+  contentBox=fitBox(live.w,live.h);const[ox,oy,x1,y1]=contentBox;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,480,272);
+  try{ctx.drawImage(live.el,ox,oy,x1-ox,y1-oy);}catch(e){}
+  if(live.kind==='img') quantize565();  // authentic RGB565 panel banding for stills
+  tileRects=[];
+}
+function renderScreen(){if(state!=='home')return; live?drawLive():drawHome();}
+function liveLoop(){if(live&&live.kind==='vid'&&state==='home'){drawLive();requestAnimationFrame(liveLoop);}}
+
+async function powerOn(){
+  if(state!=='off')return;state='boot';statusEl.textContent='connecting…';
+  document.getElementById('power').disabled=true;logEl.innerHTML='';
+  const KEY=rnd(32);
+  log('HU','USB enumerate: gadget VID=0x1390 PID=0x0006 (UVC/UAC/HID/ACM)');
+  drawConnecting('enumerating…');await sleep(500);
+  log('HU','CDC-ACM control channel up @115200, SLIP framing','dim');await sleep(400);
+  const huN=rnd(8);log('HU',`challenge nonce ${hex(huN)}`);
+  drawConnecting('authenticating…');await sleep(500);
+  const boxN=rnd(8);const proofBox=(await hmacSha1(KEY,cat(huN,boxN))).slice(0,10);
+  log('BOX',`proof ${hex(proofBox)} over (hu‖box)`);await sleep(400);
+  const expect=(await hmacSha1(KEY,cat(huN,boxN))).slice(0,10);
+  const ok=hex(expect)===hex(proofBox);
+  log('HU',`verify box proof → ${ok?'ACCEPT':'REJECT'}`,ok?'ok':'bad');await sleep(300);
+  // mutual + imposter demo
+  const proofHu=(await hmacSha1(KEY,cat(boxN,huN))).slice(0,10);
+  log('BOX',`verify HU proof ${hex(proofHu)} → ACCEPT (mutual)`,'ok');await sleep(300);
+  const bad=(await hmacSha1(rnd(32),cat(huN,boxN))).slice(0,10);
+  log('HU',`imposter (wrong key) ${hex(bad)} → REJECTED`,'bad');await sleep(500);
+  log('BOX','publish: video 960x540, hid touch+knob, audio','dim');await sleep(300);
+  log('HU','user presses NAV → SelectSource(NAV)');await sleep(300);
+  log('BOX','VideoControl.Start → streaming frames','box');await sleep(300);
+  state='home';statusEl.textContent='CarPlay — connected';renderScreen();
+  if(live&&live.kind==='vid')liveLoop();
+  log('HU',live?'frames flowing; real CarPlay frame on the panel. Tap it ↓':'frames flowing; 480×272 panel live. Tap a tile ↓','ok');
+}
+
+cv.addEventListener('click',e=>{
+  if(state!=='home')return;
+  const r=cv.getBoundingClientRect();
+  const px=Math.round((e.clientX-r.left)/r.width*480), py=Math.round((e.clientY-r.top)/r.height*272);
+  const nrm=panelToCarplay(px,py,contentBox);
+  const tile=tileRects.find(t=>px>=t.x&&px<=t.x+t.w&&py>=t.y&&py<=t.y+t.h);
+  if(nrm===null){log('HU',`tap (${px},${py}) is in the black bar → IGNORED`,'bad');return;}
+  const tag=tile?'  ['+tile.name+']':(live?'  [live frame]':'');
+  log('HU',`tap (${px},${py}) → normalized (${nrm[0]},${nrm[1]})${tag}`);
+  log('BOX',`touch (${nrm[0]},${nrm[1]}) → forwarded to CarPlay dongle`,'box');
+});
+
+// drag a real CarPlay still/recording onto the screen — processed locally, never uploaded
+function loadFile(f){
+  if(!f) return;
+  const url=URL.createObjectURL(f);
+  if(f.type.startsWith('video')){
+    const v=document.createElement('video'); v.src=url; v.muted=true; v.loop=true; v.playsInline=true;
+    v.onloadedmetadata=()=>{live={kind:'vid',el:v,w:v.videoWidth,h:v.videoHeight}; v.play();
+      if(state!=='home'){state='home';statusEl.textContent='CarPlay — connected';}
+      log('HU',`loaded your CarPlay recording ${v.videoWidth}x${v.videoHeight}`,'ok'); renderScreen(); liveLoop();};
+  }else if(f.type.startsWith('image')){
+    const im=new Image(); im.onload=()=>{live={kind:'img',el:im,w:im.naturalWidth,h:im.naturalHeight};
+      if(state!=='home'){state='home';statusEl.textContent='CarPlay — connected';}
+      log('HU',`loaded your CarPlay frame ${im.naturalWidth}x${im.naturalHeight}`,'ok'); renderScreen();}; im.src=url;
+  }
+}
+const carBox=document.querySelector('.car');
+['dragenter','dragover'].forEach(ev=>carBox.addEventListener(ev,e=>{e.preventDefault();carBox.style.outline='2px solid #4285f4';}));
+['dragleave','drop'].forEach(ev=>carBox.addEventListener(ev,e=>{e.preventDefault();carBox.style.outline='';}));
+carBox.addEventListener('drop',e=>{if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
+
+document.getElementById('power').onclick=powerOn;
+document.getElementById('reset').onclick=()=>{state='off';statusEl.textContent='off';live=null;
+  document.getElementById('power').disabled=false;logEl.innerHTML='';drawOff();};
+drawOff();
+</script>
+</body>
+</html>

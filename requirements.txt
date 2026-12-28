@@ -1,0 +1,6 @@
+# Core (emulators, video pipeline, screen renders)
+Pillow>=10.0.0
+
+# Only for tools/verify/oracle.py — runs the firmware's HMAC under emulation to
+# prove nb1.auth matches the real device. Not needed for the emulators or tests.
+unicorn>=2.0.0

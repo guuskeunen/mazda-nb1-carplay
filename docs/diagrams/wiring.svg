@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 600" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a2"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4285f4"/></marker>
+    <marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e0a73a"/></marker>
+    <style>
+      .bg{fill:#0e1014}.h{fill:#e8eaed;font-size:20px;font-weight:700}.s{fill:#9aa3af;font-size:12.5px}
+      .card{fill:#161a21;stroke:#2a313c;stroke-width:1.5}.pi{fill:#17141c;stroke:#c0397b;stroke-width:1.8}
+      .t{fill:#e8eaed;font-size:15px;font-weight:600}.cs{fill:#9aa3af;font-size:11.5px}
+      .mono{font-family:ui-monospace,Menlo,monospace;fill:#aeb6c2;font-size:11px}
+      .blue{stroke:#4285f4;stroke-width:2.4;fill:none}.grey{stroke:#8a93a2;stroke-width:2.2;fill:none}
+      .amber{stroke:#e0a73a;stroke-width:2.4;fill:none;stroke-dasharray:6 4}
+      .bl{fill:#6fa8ff;font-size:11.5px;font-weight:600}.yl{fill:#e0a73a;font-size:11.5px;font-weight:600}.gl{fill:#8a93a2;font-size:11.5px}
+      .tag{fill:#1d2430;stroke:#2a313c}
+    </style>
+  </defs>
+  <rect class="bg" width="1040" height="600"/>
+  <text class="h" x="32" y="40">Install wiring — everything in the console, one connection at the head unit</text>
+  <text class="s" x="32" y="62">The TomTom box stays buried and dead. Intercept its USB at the head-unit end and run it to the Pi, which lives in the console with its own 12V.</text>
+
+  <!-- iPhone -->
+  <rect class="card" x="40" y="250" width="120" height="70" rx="10"/>
+  <text class="t" x="100" y="282" text-anchor="middle">iPhone</text>
+  <text class="cs" x="100" y="302" text-anchor="middle">wireless</text>
+
+  <!-- Dongle -->
+  <rect class="card" x="210" y="250" width="150" height="70" rx="10"/>
+  <text class="t" x="285" y="282" text-anchor="middle">Carlinkit dongle</text>
+  <text class="cs" x="285" y="302" text-anchor="middle">USB-A → Pi</text>
+
+  <!-- Pi -->
+  <rect class="pi" x="420" y="150" width="230" height="200" rx="12"/>
+  <text class="t" x="535" y="180" text-anchor="middle" fill="#ef7bb0">Raspberry Pi 4</text>
+  <text class="cs" x="535" y="200" text-anchor="middle">in the center console</text>
+  <rect class="tag" x="440" y="214" width="190" height="30" rx="6"/><text class="mono" x="450" y="233">USB-A  ← dongle</text>
+  <rect class="tag" x="440" y="250" width="190" height="30" rx="6"/><text class="mono" x="450" y="269">USB-C  → HU nav USB (gadget)</text>
+  <rect class="tag" x="440" y="286" width="190" height="30" rx="6"/><text class="mono" x="450" y="305">GPIO 5V/GND ← buck</text>
+  <text class="cs" x="535" y="336" text-anchor="middle">power via GPIO frees USB-C for data</text>
+
+  <!-- Head unit -->
+  <rect class="card" x="720" y="150" width="200" height="130" rx="12"/>
+  <text class="t" x="820" y="180" text-anchor="middle">Mazda head unit</text>
+  <text class="cs" x="820" y="200" text-anchor="middle">nav USB input (Connector 2)</text>
+  <rect class="tag" x="740" y="214" width="160" height="48" rx="6"/>
+  <text class="mono" x="820" y="234" text-anchor="middle">2A VBUS · 2B D+</text>
+  <text class="mono" x="820" y="250" text-anchor="middle">2C GND · 2D D−</text>
+
+  <!-- Dead box -->
+  <rect x="720" y="300" width="200" height="60" rx="10" fill="#141414" stroke="#3a2a2a" stroke-dasharray="5 4"/>
+  <text class="t" x="820" y="328" text-anchor="middle" fill="#8a7272">TomTom NB1 box</text>
+  <text class="cs" x="820" y="347" text-anchor="middle" fill="#7a6a6a">left buried &amp; disconnected</text>
+
+  <!-- Power -->
+  <rect class="card" x="420" y="440" width="170" height="90" rx="12"/>
+  <text class="t" x="505" y="470" text-anchor="middle">12V → 5V buck</text>
+  <text class="cs" x="505" y="490" text-anchor="middle">automotive, 5V/≥3A</text>
+  <text class="cs" x="505" y="508" text-anchor="middle">USB-C or 5V/GND out</text>
+
+  <rect class="card" x="150" y="440" width="190" height="90" rx="12"/>
+  <text class="t" x="245" y="470" text-anchor="middle">Console 12V</text>
+  <text class="cs" x="245" y="490" text-anchor="middle">ACC-switched preferred</text>
+  <text class="cs" x="245" y="508" text-anchor="middle">+ inline fuse</text>
+
+  <!-- connections -->
+  <path class="blue" d="M160,285 H206" marker-end="url(#ab)"/><text class="bl" x="183" y="276" text-anchor="middle">wl</text>
+  <path class="blue" d="M360,285 H417 q0,0 3,-3 l0,-14" marker-end="url(#ab)"/>
+  <path class="blue" d="M650,265 H716" marker-end="url(#ab)"/><text class="bl" x="683" y="256" text-anchor="middle">USB video</text>
+
+  <path class="amber" d="M340,485 H417" marker-end="url(#ay)"/><text class="yl" x="378" y="476" text-anchor="middle">12V</text>
+  <path class="amber" d="M505,440 V356 q0,-6 6,-6 l0,0" marker-end="url(#ay)"/><text class="yl" x="524" y="400">5V</text>
+
+  <path class="grey" d="M820,280 V298" marker-end="url(#a)"/>
+  <text class="gl" x="838" y="293">(was)</text>
+
+  <text class="s" x="32" y="566" fill="#e8eaed" font-weight="600">Key:</text>
+  <text class="s" x="76" y="566"><tspan fill="#6fa8ff">blue</tspan> = USB / CarPlay data   ·   <tspan fill="#e0a73a">amber</tspan> = power (fused)   ·   <tspan fill="#8a93a2">grey dashed</tspan> = original box connection, now removed</text>
+</svg>
