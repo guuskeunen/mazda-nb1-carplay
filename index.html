@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NB1 CarPlay — Apple CarPlay on a 2012–2016 TomTom-era Mazda's factory screen</title>
+<meta name="description" content="Open-source retrofit that adds real Apple CarPlay to the factory screen of a 2012–2016 Mazda CX-5, 2, 3, 6 or CX-9 with TomTom NB1 'Fuji' navigation — no MZD Connect, no new display. A Raspberry Pi impersonates the nav box. Try the live emulator.">
+<meta name="keywords" content="Mazda CarPlay retrofit, TomTom NB1 CarPlay, Fuji nav CarPlay, Mazda CX-5 Apple CarPlay 2013 2014 2015, Mazda 3 CarPlay, Mazda 6 CarPlay, Mazda 2 CarPlay, CX-9 CarPlay, Raspberry Pi CarPlay, wireless CarPlay Mazda, factory screen CarPlay, no MZD Connect, Carlinkit Mazda">
+<meta name="author" content="NB1 CarPlay contributors">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#2a4bd0">
+<link rel="canonical" href="https://guuskeunen.github.io/mazda-nb1-carplay/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NB1 CarPlay">
+<meta property="og:title" content="NB1 CarPlay — Apple CarPlay on a TomTom-era Mazda's factory screen">
+<meta property="og:description" content="Open-source retrofit: real Apple CarPlay on a 2012–2016 Mazda (CX-5 / 2 / 3 / 6 / CX-9) with factory TomTom NB1 nav. A Raspberry Pi impersonates the nav box. Try the live emulator.">
+<meta property="og:url" content="https://guuskeunen.github.io/mazda-nb1-carplay/">
+<meta property="og:image" content="https://guuskeunen.github.io/mazda-nb1-carplay/docs/images/demo-emulator.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="NB1 CarPlay — Apple CarPlay on a TomTom-era Mazda's factory screen">
+<meta name="twitter:description" content="Open-source Apple CarPlay retrofit for 2012–2016 Mazdas with factory TomTom NB1 nav. Try the live emulator.">
+<meta name="twitter:image" content="https://guuskeunen.github.io/mazda-nb1-carplay/docs/images/demo-emulator.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "NB1 CarPlay",
+      "description": "Open-source project that adds real Apple CarPlay to the factory screen of a 2012–2016 Mazda with TomTom NB1 (\"Fuji\") navigation, by having a Raspberry Pi impersonate the navigation box.",
+      "codeRepository": "https://github.com/guuskeunen/mazda-nb1-carplay",
+      "programmingLanguage": ["Python", "JavaScript", "Shell"],
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://guuskeunen.github.io/mazda-nb1-carplay/",
+      "about": "Apple CarPlay retrofit for TomTom-era Mazda vehicles",
+      "keywords": "Mazda, Apple CarPlay, TomTom NB1, Fuji, CX-5, Mazda 3, Mazda 6, Raspberry Pi, retrofit"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can a 2012–2016 Mazda CX-5 (or 2, 3, 6, CX-9) get Apple CarPlay?",
+          "acceptedAnswer": {"@type": "Answer", "text": "Not from the factory and not from any commercial kit, because these cars use a TomTom NB1 'Fuji' navigation system that predates CarPlay. The NB1 CarPlay project adds real Apple CarPlay to the original screen by replacing the nav box with a Raspberry Pi that authenticates to the head unit and streams CarPlay into the nav video channel."}
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need MZD Connect for this CarPlay retrofit?",
+          "acceptedAnswer": {"@type": "Answer", "text": "No. This project is specifically for the earlier TomTom NB1 system (roughly 2012 to mid-2016). Cars with MZD Connect (2016.5 and later) already have an official Mazda CarPlay upgrade and are not the target of this project."}
+        },
+        {
+          "@type": "Question",
+          "name": "Is it wireless CarPlay?",
+          "acceptedAnswer": {"@type": "Answer", "text": "Yes. CarPlay comes from a Carlinkit dongle that holds a licensed Apple MFi chip, so you get genuine wireless (or wired) CarPlay. The Raspberry Pi feeds the dongle's video into the car's nav channel."}
+        },
+        {
+          "@type": "Question",
+          "name": "Do I have to replace the screen or head unit?",
+          "acceptedAnswer": {"@type": "Answer", "text": "No. The factory 480×272 screen and head unit stay exactly as they are. Only the hidden TomTom NB1 nav box is replaced (or intercepted) by the Raspberry Pi, so there is no visible change to the dashboard."}
+        },
+        {
+          "@type": "Question",
+          "name": "What hardware does the NB1 CarPlay retrofit need?",
+          "acceptedAnswer": {"@type": "Answer", "text": "A Raspberry Pi, a Carlinkit CarPlay dongle (CCPA wireless or CCPW wired), and a 12V-to-5V automotive buck converter to power the Pi from the car's accessory line. See the hardware guide in the repository."}
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+  :root{--bg:#0b0e14;--ink:#eef1f5;--dim:#9aa3af;--accent:#5a9bff;--line:#222a38;--card:#121724}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  a{color:var(--accent)}
+  .wrap{max-width:960px;margin:0 auto;padding:0 22px}
+  header.hero{background:
+      radial-gradient(60% 90% at 85% 10%,rgba(236,72,153,.35),transparent 60%),
+      radial-gradient(55% 80% at 5% 95%,rgba(56,189,248,.28),transparent 60%),
+      linear-gradient(135deg,#3a1c71,#2a4bd0 55%,#1b8a8f);
+    padding:64px 0 54px;text-align:center}
+  .hero h1{font-size:34px;line-height:1.2;margin:0 0 14px;letter-spacing:-.02em}
+  .hero p{font-size:18px;color:#e9edf4;max-width:680px;margin:0 auto 26px}
+  .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-block;background:#0b0e14cc;color:#fff;border:1px solid #ffffff33;border-radius:10px;
+    padding:12px 20px;font-weight:600;text-decoration:none;backdrop-filter:blur(4px)}
+  .btn.primary{background:#fff;color:#111;border-color:#fff}
+  section{padding:40px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:23px;margin:0 0 14px;letter-spacing:-.01em}
+  h3{font-size:16px;margin:22px 0 4px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card b{color:#fff}
+  .frame{position:relative;width:100%;background:#000;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  iframe{width:100%;height:760px;border:0;display:block;background:#0e1014}
+  .muted{color:var(--dim);font-size:14px}
+  ul{padding-left:20px}
+  details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p{margin:10px 0 2px;color:#d6dbe3}
+  footer{padding:34px 0 60px;color:var(--dim);font-size:13px;text-align:center}
+  img.diagram{max-width:100%;border-radius:12px;border:1px solid var(--line);margin-top:10px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Apple CarPlay on a TomTom-era Mazda's factory screen</h1>
+    <p>An open-source retrofit for 2012–2016 Mazdas (CX-5, 2, 3, 6, CX-9) with factory
+       <b>TomTom NB1 "Fuji"</b> navigation. A <b>Raspberry Pi</b> impersonates the nav box and
+       streams <b>real Apple CarPlay</b> onto the original 480×272 screen — no new display,
+       no MZD Connect, no visible change.</p>
+    <div class="btns">
+      <a class="btn primary" href="#emulator">▶ Try the live emulator</a>
+      <a class="btn" href="https://github.com/guuskeunen/mazda-nb1-carplay">View on GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="what">
+    <h2>What it is</h2>
+    <p>These Mazdas have a separate TomTom <b>NB1</b> box that feeds the navigation picture to the
+       head unit over USB, guarded by a mutual authentication handshake. Every off-the-shelf
+       CarPlay retrofit needs a head unit that already understands CarPlay — and this generation
+       never will. So instead of replacing the head unit, this project <b>replaces the nav box with
+       a Raspberry Pi</b> that authenticates to the head unit exactly like the real box, then pipes
+       genuine CarPlay (from an iPhone via a Carlinkit dongle's licensed Apple MFi chip) into the
+       nav video channel.</p>
+    <img class="diagram" src="docs/diagrams/architecture.svg" alt="Architecture: iPhone to Carlinkit CarPlay dongle to Raspberry Pi impersonating the TomTom NB1 nav box, into the Mazda head unit's nav video channel on the factory 480x272 screen.">
+  </section>
+
+  <section id="emulator">
+    <h2>Live emulator — no car, no hardware</h2>
+    <p class="muted">Runs entirely in your browser: press <b>Power on</b> to watch the real HMAC-SHA1
+      mutual authentication handshake, then tap a CarPlay-style app on the emulated 480×272 panel to
+      see the touch mapped into CarPlay's coordinate space. You can drag your own CarPlay screenshot
+      onto it. Nothing is uploaded.</p>
+    <div class="frame">
+      <iframe src="demo/virtual-headunit.html" title="NB1 CarPlay virtual head unit emulator" loading="lazy"></iframe>
+    </div>
+    <p class="muted">Prefer a full tab? <a href="demo/virtual-headunit.html">Open the emulator directly →</a></p>
+  </section>
+
+  <section id="fits">
+    <h2>Which cars fit</h2>
+    <div class="grid">
+      <div class="card"><b>Fits</b><br>2012–2016 <b>Mazda CX-5, Mazda 2, Mazda 3, Mazda 6, CX-9</b> with factory <b>TomTom NB1 ("Fuji")</b> navigation.</div>
+      <div class="card"><b>Does not apply to</b><br>Cars with <b>MZD Connect</b> (2016.5+) — those have an official Mazda CarPlay upgrade already.</div>
+      <div class="card"><b>You add</b><br>A Raspberry Pi, a <b>Carlinkit</b> CarPlay dongle, and a 12V→5V buck converter. The screen and head unit are untouched.</div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2>FAQ</h2>
+    <details open><summary>Can a 2012–2016 Mazda CX-5 (or 2, 3, 6, CX-9) get Apple CarPlay?</summary>
+      <p>Not from the factory and not from any commercial kit, because these cars use a TomTom NB1
+      "Fuji" system that predates CarPlay. This project adds real Apple CarPlay to the original screen
+      by replacing the nav box with a Raspberry Pi that authenticates to the head unit and streams
+      CarPlay into the nav video channel.</p></details>
+    <details><summary>Do I need MZD Connect?</summary>
+      <p>No. This is specifically for the earlier TomTom NB1 system (roughly 2012 to mid-2016). MZD
+      Connect cars (2016.5+) already have an official CarPlay upgrade.</p></details>
+    <details><summary>Is it wireless CarPlay?</summary>
+      <p>Yes — CarPlay comes from a Carlinkit dongle with a licensed Apple MFi chip, so you get genuine
+      wireless (or wired) CarPlay. The Pi feeds its video into the car's nav channel.</p></details>
+    <details><summary>Do I have to replace the screen or head unit?</summary>
+      <p>No. The factory 480×272 screen and head unit stay as they are; only the hidden TomTom NB1 nav
+      box is replaced or intercepted, so there's no visible change to the dashboard.</p></details>
+    <details><summary>What hardware do I need?</summary>
+      <p>A Raspberry Pi, a Carlinkit CarPlay dongle (CCPA wireless or CCPW wired), and a 12V→5V
+      automotive buck converter to power the Pi. See the
+      <a href="https://github.com/guuskeunen/mazda-nb1-carplay/blob/main/docs/HARDWARE.md">hardware guide</a>.</p></details>
+  </section>
+
+  <section id="docs">
+    <h2>Dig in</h2>
+    <ul>
+      <li><a href="https://github.com/guuskeunen/mazda-nb1-carplay">Source code &amp; README on GitHub</a></li>
+      <li><a href="https://github.com/guuskeunen/mazda-nb1-carplay/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+        · <a href="https://github.com/guuskeunen/mazda-nb1-carplay/blob/main/docs/PROTOCOL.md">Protocol</a>
+        · <a href="https://github.com/guuskeunen/mazda-nb1-carplay/blob/main/docs/HARDWARE.md">Hardware</a>
+        · <a href="https://github.com/guuskeunen/mazda-nb1-carplay/blob/main/docs/LEGAL.md">Legal</a></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Independent, unofficial, open-source project (MIT). "TomTom", "Mazda", "Apple" and "CarPlay"
+     are trademarks of their respective owners; this project is not affiliated with or endorsed by
+     any of them. You are responsible for your own vehicle and local laws.</p>
+</footer>
+</body>
+</html>

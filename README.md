@@ -7,6 +7,8 @@ head unit, no visible change.
 
 No commercial kit covers these cars. This is the missing piece.
 
+**▶ [Try the live emulator in your browser](https://guuskeunen.github.io/mazda-nb1-carplay/)** — no car, no hardware.
+
 ![How it works](docs/diagrams/architecture.svg)
 
 ---
@@ -134,6 +136,30 @@ tests/              test_auth.py
 
 2012–2016 **Mazda CX-5 / 2 / 3 / 6 / CX-9** with factory **TomTom NB1 ("Fuji")** nav.
 **Not** the later MZD Connect system (2016.5+).
+
+## FAQ
+
+**Can a 2012–2016 Mazda CX-5 (or 2, 3, 6, CX-9) get Apple CarPlay?**
+Not from the factory and not from any commercial kit — these cars use a TomTom NB1 "Fuji"
+system that predates CarPlay. This project adds real Apple CarPlay to the original screen by
+replacing the nav box with a Raspberry Pi that authenticates to the head unit and streams
+CarPlay into the nav video channel.
+
+**Do I need MZD Connect?**
+No — this is for the earlier **TomTom NB1** system (≈2012 to mid-2016). MZD Connect cars
+(2016.5+) already have an official Mazda CarPlay upgrade and aren't the target here.
+
+**Is it wireless CarPlay?**
+Yes. CarPlay comes from a **Carlinkit** dongle with a licensed Apple MFi chip, so it's genuine
+wireless (or wired) CarPlay. The Pi feeds its video into the car's nav channel.
+
+**Do I have to replace the screen or head unit?**
+No. The factory 480×272 screen and head unit are untouched — only the hidden TomTom NB1 nav
+box is replaced or intercepted, so there's no visible change to the dashboard.
+
+**What hardware do I need?**
+A Raspberry Pi, a Carlinkit CarPlay dongle (CCPA wireless / CCPW wired), and a 12V→5V
+automotive buck converter. See [docs/HARDWARE.md](docs/HARDWARE.md).
 
 ## Credits & prior art
 

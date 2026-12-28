@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://guuskeunen.github.io/mazda-nb1-carplay/sitemap.xml
