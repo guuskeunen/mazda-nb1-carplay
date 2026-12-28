@@ -152,9 +152,20 @@ CarPlay into the nav video channel.
 No — this is for the earlier **TomTom NB1** system (≈2012 to mid-2016). MZD Connect cars
 (2016.5+) already have an official Mazda CarPlay upgrade and aren't the target here.
 
-**Is it wireless CarPlay?**
-Yes. CarPlay comes from a **Carlinkit** dongle with a licensed Apple MFi chip, so it's genuine
-wireless (or wired) CarPlay. The Pi feeds its video into the car's nav channel.
+**Is it wireless CarPlay? Does wired work? Do I really need the dongle?**
+Both wired and wireless work — but "wired vs wireless" only describes how the **iPhone talks to
+the dongle**, not whether you need it. CarPlay requires Apple's **MFi authentication**, which needs
+Apple's crypto chip, so the **Carlinkit dongle is mandatory** (it holds that chip). Plugging an
+iPhone straight into the Pi gives no CarPlay. A **wired** Carlinkit (iPhone cabled to the dongle,
+dongle USB'd to the Pi) is the cheapest, lowest-latency option and ideal for bench testing. See
+[docs/HARDWARE.md](docs/HARDWARE.md#the-carplay-source--the-carlinkit-dongle-is-mandatory).
+
+**Can I test real CarPlay without the car?**
+Yes — the dongle is a USB stick on your desk, not vehicle hardware. With just a Carlinkit + your
+iPhone you can run live CarPlay through the project's real video/touch pipeline on a laptop or Pi;
+only the final bridge to the head unit needs the Mazda. With no dongle, the
+[browser emulator](demo/virtual-headunit.html) still proves the pipeline with a CarPlay
+screenshot/recording.
 
 **Do I have to replace the screen or head unit?**
 No. The factory 480×272 screen and head unit are untouched — only the hidden TomTom NB1 nav

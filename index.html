@@ -50,8 +50,8 @@
         },
         {
           "@type": "Question",
-          "name": "Is it wireless CarPlay?",
-          "acceptedAnswer": {"@type": "Answer", "text": "Yes. CarPlay comes from a Carlinkit dongle that holds a licensed Apple MFi chip, so you get genuine wireless (or wired) CarPlay. The Raspberry Pi feeds the dongle's video into the car's nav channel."}
+          "name": "Is it wireless or wired CarPlay, and do I need the Carlinkit dongle?",
+          "acceptedAnswer": {"@type": "Answer", "text": "Both wired and wireless CarPlay work, but 'wired vs wireless' only describes how the iPhone connects to the dongle. CarPlay requires Apple's MFi authentication, so a Carlinkit dongle is mandatory because it holds the licensed MFi chip; plugging an iPhone directly into the Raspberry Pi does not produce CarPlay. A wired Carlinkit is the cheapest and lowest-latency option. You can test real CarPlay through the project's pipeline on a desk with only the dongle and an iPhone, no car required."}
         },
         {
           "@type": "Question",
@@ -163,9 +163,13 @@
     <details><summary>Do I need MZD Connect?</summary>
       <p>No. This is specifically for the earlier TomTom NB1 system (roughly 2012 to mid-2016). MZD
       Connect cars (2016.5+) already have an official CarPlay upgrade.</p></details>
-    <details><summary>Is it wireless CarPlay?</summary>
-      <p>Yes — CarPlay comes from a Carlinkit dongle with a licensed Apple MFi chip, so you get genuine
-      wireless (or wired) CarPlay. The Pi feeds its video into the car's nav channel.</p></details>
+    <details><summary>Wireless or wired CarPlay — and do I need the dongle?</summary>
+      <p>Both work, but "wired vs wireless" only describes how the iPhone talks to the dongle. CarPlay
+      needs Apple's MFi authentication, so a <b>Carlinkit dongle is mandatory</b> (it holds the licensed
+      MFi chip) — plugging an iPhone straight into the Pi gives no CarPlay. A wired Carlinkit is the
+      cheapest, lowest-latency option. You can test real CarPlay through the project's pipeline on a
+      desk with just the dongle and your iPhone — no car needed; only the final bridge to the head unit
+      requires the Mazda.</p></details>
     <details><summary>Do I have to replace the screen or head unit?</summary>
       <p>No. The factory 480×272 screen and head unit stay as they are; only the hidden TomTom NB1 nav
       box is replaced or intercepted, so there's no visible change to the dashboard.</p></details>

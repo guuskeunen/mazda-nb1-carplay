@@ -17,6 +17,40 @@
 
 Total ≈ **€110–170**, most of it the Pi + dongle.
 
+## The CarPlay source — the Carlinkit dongle is mandatory
+
+Real CarPlay needs Apple's **MFi authentication**, and that handshake requires
+Apple's crypto co-processor. The Pi doesn't have one, so **you cannot get CarPlay
+by plugging an iPhone straight into the Pi.** The **Carlinkit dongle is the piece
+that holds the licensed MFi chip** — it does the iPhone↔CarPlay handshake and hands
+the Pi plain H.264 video + audio + a touch channel (over USB, via `node-carplay`).
+
+- **Wired vs wireless describes only the phone↔dongle link, not whether you need
+  the dongle:**
+  - **Wired** (CCPW / U2W): iPhone connects to the dongle by cable → dongle to the
+    Pi by USB. Cheapest, lowest-latency, simplest — recommended for bench testing.
+  - **Wireless** (CCPA): iPhone pairs to the dongle over Wi-Fi/BT → dongle to the
+    Pi by USB.
+- ❌ iPhone cabled **directly to the Pi** (no dongle) → no CarPlay (no MFi auth).
+- There is **no pure-software substitute** for the dongle; it's the one required
+  piece for *live* CarPlay.
+
+**You can test real CarPlay without the car.** The dongle is a USB stick on your
+desk, not vehicle hardware. With just a Carlinkit + your iPhone you can run live
+CarPlay through the project's real video/touch pipeline on a laptop or Pi — no
+Mazda, no NB1 box:
+
+```
+iPhone → Carlinkit dongle → USB → node-carplay (H.264 decode)
+   → nb1.video.pipeline()  (downscale to 480×272, RGB565)
+   → 480×272 window        → click → nb1.video.panel_to_carplay() → touch back
+```
+
+Only the final step — physically bridging this to the head unit over the nav USB —
+needs the car. With no dongle at all, the [browser emulator](../demo/virtual-headunit.html)
+still proves the pipeline by feeding it a CarPlay screenshot/recording (mock frames,
+not a live phone).
+
 ## The connection — this is the only real hardware task
 
 The nav link is a clean **4-wire USB** connector on the nav unit
