@@ -101,5 +101,69 @@ This **closes most of PROTOCOL.md §5's "needs on-car validation"**: the interfa
 tentative guesses; the real set is above, read straight from the binary. The literal names
 `SourceControl/VideoControl/AudioControl/Input` do **not** exist — the real ones are
 `Focus/ImageFlow/HidReport` (and there is no standalone audio proxy; audio rides UAC and/or
-`SpeechDialog`). Still needing hardware or deeper static work: the **per-method call ids /
-argument encodings** and the **UVC/HID/UAC USB descriptors**.
+`SpeechDialog`).
+
+### Per-method catalogue — every RPC method (static)
+Each generated proxy carries an `OnUnmarshall<Method>(CMarshalLib&)` handler per call, so the
+**full method list** reads straight out of the binary. 19 interfaces, 10.814:
+
+| Interface | Methods |
+|---|---|
+| **Authentication** | Request · Challenge · Proof · Result · Abort |
+| **Focus** | Init · SetTemplate · SetHostTemplate · SetProperty · SetIndexedProperty · ResetProperties · ResetIndexedProperties · SetClientPriority · AssignFullMode · LostFullMode · RaiseEvent · RaiseIndexedEvent · Reply · UpdateScreen |
+| **ImageFlow / ImageFlow2** | RequestBuffers · CurrentBuffer · Dirty · SafeArea |
+| **HidReport** | DeviceAvailable · DeviceUnavailable · Report |
+| **Feature** | RequestState · CurrentState |
+| **Setting** | Get · Set · Report · ReportResetToFactoryDefault |
+| **ResourceStatus** | Configuration · Status |
+| **NavTerminate** | Terminate · Terminated · ThermalResume |
+| **PositioningSensor** | Subscribe · Configuration · SensorData |
+| **Route** | RequestActiveRoute · ActiveRoute · GetRouteList · RouteList · GetRouteSummary · RouteSummary · GetLocationHandle · LocationHandle · GetLocationDistance · LocationDistance · ProgressOnRoute · Release |
+| **RouteConstructor** | ConstructRoute · DestructRoute · RouteConstruction · Route · PlanningProgress · Invalidate |
+| **RouteInstruction** | GetInstructions · Instructions |
+| **Location** | GetCurrentLocation · GetLocationsByAddress · GetLocationsByCoordinate · GetAddress · Address · GetWGS84Coordinate · WGS84Coordinate · GetClone · Clone · Locations · Release |
+| **LocationStorage** | AddLocation · RemoveLocations · GetLocations · Locations · GetAttributes · Attributes · GetRichText · RichText · Release |
+| **LocationCategory** | GetCategoryKeys · CategoryKeys · GetCategoryName · CategoryName · AddUserCategoryKey · RemoveUserCategoryKey · AddedCategories · RemovedCategories |
+| **ChargeStation** | requestSearch · searchResult · requestBook · bookResult · requestUnBook · unbookResult · chargeStationInfo · statusInfo |
+| **SpeechDialog** | Start · Cancel · State · GrantMicrophone · GrantSpeaker |
+| **CallControl3** | CreateCall · Accept · Hold · Delete · SendSignal · Signal · State · CallInstance |
+
+**CarPlay-critical subset:** `Authentication` (handshake) · `Focus` (source/NAV focus + the screen
+template/property model) · `ImageFlow`/`ImageFlow2` (the nav video buffers — `RequestBuffers` /
+`CurrentBuffer` / `Dirty` / `SafeArea`, i.e. where CarPlay frames go) · `HidReport` (touch + knob) ·
+plus `Feature` / `Setting` / `ResourceStatus` / `NavTerminate` for bring-up. The rest are
+nav-app functions (routing, locations, EV charging, voice, phone) — not needed for CarPlay, but
+useful for the emulation oracle.
+
+### Wire encoding (CMarshalLib)
+The marshaller is `CMarshalLib`, and its primitives give the on-the-wire shape of every call:
+
+- **Message framing:** `GetInterfaceId(u8*, u32, u16&)` → each message starts with a **`u16`
+  interface id**, then a method selector, then the params.
+- **Params:** ordered, typed scalars via `AddParam`/`GetParam` overloads — the mangled suffix is the
+  type: `a`=int8 `h`=uint8 `s`=int16 `t`=uint16 `i`=int32 `j`=uint32 `x`=int64 `y`=uint64 (+ bool /
+  reference). No self-describing tags; sender and receiver agree by method signature.
+- **Byte order:** negotiated, not fixed (`IsBigEndian` / `iEndianBig`).
+- This rides the reflection transport — `CConnectionProxy::SendAMessage`/`OnUnmarshall` over
+  `CPacketClient/ServerDispatcher` — i.e. the SLIP+PRISM frames in [PROTOCOL.md](../docs/PROTOCOL.md).
+
+**Still unknown:** the per-method **numeric selector** (an ordinal within each interface). Recover it
+by disassembling each interface's top `OnUnmarshall(u8*, u32)` switch, or just read it live under
+Path B. Everything else — interface ids, method names, param types/order — is now pinned statically.
+
+### Map / content DRM — the scheme
+Classes `CTripEncryptionBlowFish` and `CTripEncryptionBlowFishRSA` name it outright: TomTom **"Trip"
+encryption** = a **Blowfish** bulk cipher with an **RSA**-wrapped content key + certificate. `CDRM` /
+`CDRMManager` wrap it: `DecodeBlowfishKey`, `GetEncryptionParameters`, `GetPublicKey`→`TRSAPublicKey`,
+`RsaEncrypt`, `LoadCertificate`, `IsCertificateValid`, `VerifyContent`, `VerifyRevocations`,
+`CheckV2Content`, bound to device identity (`GetDeviceID` / `GetMachineID` / `GetMediaID`,
+`ConstructProtectedFile`). Crypto comes from **OpenSSL** (`libcrypto.so` + `libssl.so`) plus TomTom's
+own `libdrm1.so` (+ `libdrm1_jni.so` for the Android/Java layer; this is *not* the Linux GPU libdrm).
+
+Only **Android's own** trust stores (`etc/security/cacerts.bks`, `otacerts.zip`) ship in the image;
+the map-DRM certificates and keys are **device-bound and loaded at runtime**, so there is nothing to
+pull from the firmware. Reversing the map format therefore means modelling Blowfish-Trip + the
+RSA/certificate gate — a parser we could publish, never keys, same ethos as the PSK.
+
+Still needing hardware or Path B: the per-method numeric selectors and the **UVC/HID/UAC USB
+descriptors**.

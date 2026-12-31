@@ -73,11 +73,15 @@ flow. Touch/knob events travel back over HID. See the live walk-through in
 
 ## 5. What is still open
 
-The wire formats above are understood, and the **reflection interface catalogue** has now
-been recovered **statically from the `ttn` binary** (no car needed) — see
-[`emulation/FINDINGS.md`](../emulation/FINDINGS.md). What still remains is the exact
-**per-method call ids / argument encodings** for each interface and the **UVC/HID/UAC
-descriptors**, plus the TODOs in [`nb1.prism`](../src/nb1/prism.py) and
-[`setup_usb_gadget.sh`](../src/scripts/setup_usb_gadget.sh). The method ids can likely be
-pulled from the proxy vtables with deeper static work; the USB descriptors are best
-confirmed on a real head unit, which is where community testing helps most.
+The wire formats above are understood, and the **full reflection catalogue** — 19 interfaces,
+every method, each interface's `u16` id, and the typed-scalar parameter encoding — has now been
+recovered **statically from the `ttn` binary** (no car needed). See
+[`emulation/FINDINGS.md`](../emulation/FINDINGS.md) for the per-method tables and the CarPlay-critical
+subset (`Authentication`, `Focus`, `ImageFlow`/`ImageFlow2`, `HidReport`, `Feature`, `Setting`,
+`ResourceStatus`, `NavTerminate`).
+
+What still remains is small: the per-method **numeric selector** (an ordinal within each interface —
+pull it from each interface's `OnUnmarshall(u8*,u32)` switch, or read it live under the emulation
+harness) and the **UVC/HID/UAC descriptors** — the TODOs in [`nb1.prism`](../src/nb1/prism.py) and
+[`setup_usb_gadget.sh`](../src/scripts/setup_usb_gadget.sh). The USB descriptors are best confirmed on
+a real head unit, which is where community testing helps most.
