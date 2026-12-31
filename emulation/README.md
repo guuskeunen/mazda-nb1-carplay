@@ -17,6 +17,14 @@ for your own device.
 (ARMv6), Linux **2.6.32**, an **Android 2.2.1** hybrid userland, NavCore = glibc
 `/bin/ttn`. Full result in **[FINDINGS.md](FINDINGS.md)**.
 
+**The static extractor is portable across the NavCore family.** `dump_catalogue.sh`
+and `analyze_ttn.py` take any `ttn` path; `diff_catalogue.py` compares several at once.
+Pointing them at Fiat **Blue&Me 9.016** and Renault **Carminat 8.840** against NB1 10.814
+shows a stable 13-interface core, confirms the CMarshalLib wire model from a second
+binary, and reveals that the CarPlay video interfaces (`ImageFlow`/`ImageFlow2`) are an
+NB1-generation addition — full comparison in **[CATALOGUE-DIFF.md](CATALOGUE-DIFF.md)**.
+This path needs no QEMU and works on macOS.
+
 ## Why this exists
 
 - **A hardware-free test oracle.** Your Pi-side impersonation (`src/nb1/auth.py`,
