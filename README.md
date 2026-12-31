@@ -10,6 +10,9 @@ head unit, no visible change.
 
 No commercial kit covers these cars. This is the missing piece.
 
+*CarPlay for TomTom-NB1 Mazdas — and an open reverse-engineering of the NavCore
+platform behind it (protocol catalogue, firmware teardown, a catalogue-accurate bench).*
+
 **▶ [Try the live emulator in your browser](https://guuskeunen.github.io/mazda-nb1-carplay/)** — no car, no hardware.
 
 ![How it works](docs/diagrams/architecture.svg)
