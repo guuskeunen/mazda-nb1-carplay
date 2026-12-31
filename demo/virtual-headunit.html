@@ -343,21 +343,21 @@ async function powerOn(){
   log('HU','USB enumerate: gadget VID=0x1390 PID=0x0006 (UVC/UAC/HID/ACM)');
   drawConnecting('enumerating…');await sleep(500);
   log('HU','CDC-ACM control channel up @115200, SLIP framing','dim');await sleep(400);
-  const huN=rnd(8);log('HU',`challenge nonce ${hex(huN)}`);
+  const huN=rnd(8);log('HU',`Authentication.Challenge nonce ${hex(huN)}`);
   drawConnecting('authenticating…');await sleep(500);
   const boxN=rnd(8);const proofBox=(await hmacSha1(KEY,cat(huN,boxN))).slice(0,10);
-  log('BOX',`proof ${hex(proofBox)} over (hu‖box)`);await sleep(400);
+  log('BOX',`Authentication.Proof ${hex(proofBox)} over (hu‖box)`);await sleep(400);
   const expect=(await hmacSha1(KEY,cat(huN,boxN))).slice(0,10);
   const ok=hex(expect)===hex(proofBox);
-  log('HU',`verify box proof → ${ok?'ACCEPT':'REJECT'}`,ok?'ok':'bad');await sleep(300);
+  log('HU',`Authentication.Result: box proof → ${ok?'ACCEPT':'REJECT'}`,ok?'ok':'bad');await sleep(300);
   // mutual + imposter demo
   const proofHu=(await hmacSha1(KEY,cat(boxN,huN))).slice(0,10);
-  log('BOX',`verify HU proof ${hex(proofHu)} → ACCEPT (mutual)`,'ok');await sleep(300);
+  log('BOX',`Authentication.Result: HU proof ${hex(proofHu)} → ACCEPT (mutual)`,'ok');await sleep(300);
   const bad=(await hmacSha1(rnd(32),cat(huN,boxN))).slice(0,10);
   log('HU',`imposter (wrong key) ${hex(bad)} → REJECTED`,'bad');await sleep(500);
-  log('BOX','publish interfaces: ImageFlow (video), HidReport (touch+knob), audio','dim');await sleep(300);
-  log('HU','user presses NAV → Focus(NAV)');await sleep(300);
-  log('BOX','ImageFlow.Start → streaming frames','box');await sleep(300);
+  log('BOX','Feature.CurrentState → ImageFlow (video), HidReport (touch+knob), audio','dim');await sleep(300);
+  log('HU','user presses NAV → Focus.AssignFullMode');await sleep(300);
+  log('BOX','ImageFlow.RequestBuffers → CurrentBuffer streaming','box');await sleep(300);
   state='home';view='home';statusEl.textContent='CarPlay — connected';renderScreen();
   if(live&&live.kind==='vid')liveLoop();
   log('HU',live?'frames flowing; real CarPlay frame on the panel. Tap it ↓':'frames flowing; 480×272 panel live. Tap an app ↓','ok');

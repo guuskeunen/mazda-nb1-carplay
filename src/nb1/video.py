@@ -16,17 +16,22 @@ Resolution guidance (see docs/ARCHITECTURE.md for the full table):
                          only 2x downscale, ~0.7% aspect error.
     * 800x480  CarPlay minimum — pillarboxed (~13px bars) or +5.9% stretch.
 """
-from PIL import Image, ImageFilter
+from __future__ import annotations
 
 PANEL = (480, 272)
 PANEL_AR = PANEL[0] / PANEL[1]
 
-LANCZOS = Image.Resampling.LANCZOS
-BILINEAR = Image.Resampling.BILINEAR
+
+def _pil():
+    """Import Pillow lazily. The geometry helpers (fit_geometry, panel_to_carplay)
+    are pure math and work without it; only the pixel pipeline below needs PIL."""
+    from PIL import Image, ImageFilter
+    return Image, ImageFilter
 
 
-def to_rgb565(img: Image.Image) -> Image.Image:
+def to_rgb565(img: "Image.Image") -> "Image.Image":
     """Quantize 8:8:8 -> 5:6:5 (what the panel actually shows)."""
+    Image, _ = _pil()
     r, g, b = img.convert("RGB").split()
     r = r.point(lambda v: (v & 0xF8) | (v >> 5))
     g = g.point(lambda v: (v & 0xFC) | (v >> 6))
@@ -50,15 +55,16 @@ def fit_geometry(sw: int, sh: int):
     }
 
 
-def pipeline(src: Image.Image, mode: str = "fit", fmt: str = "rgb565",
+def pipeline(src: "Image.Image", mode: str = "fit", fmt: str = "rgb565",
              aa: bool = True):
     """src (CarPlay frame) -> (panel image 480x272, content_box).
 
     mode="fit"     : letterbox/pillarbox, never distort (recommended).
     mode="stretch" : fill the panel, accept distortion.
     """
+    Image, _ = _pil()
     pw, ph = PANEL
-    resample = LANCZOS if aa else BILINEAR
+    resample = Image.Resampling.LANCZOS if aa else Image.Resampling.BILINEAR
     if mode == "stretch":
         out = src.resize((pw, ph), resample)
         box = (0, 0, pw, ph)
@@ -74,8 +80,10 @@ def pipeline(src: Image.Image, mode: str = "fit", fmt: str = "rgb565",
     return out, box
 
 
-def supersample(src: Image.Image, factor: int = 4) -> Image.Image:
+def supersample(src: "Image.Image", factor: int = 4) -> "Image.Image":
     """Render-at-NxN then Lanczos down for clean anti-aliased edges."""
+    Image, ImageFilter = _pil()
+    LANCZOS = Image.Resampling.LANCZOS
     big = src.resize((PANEL[0] * factor, PANEL[1] * factor), LANCZOS)
     small = big.resize(PANEL, LANCZOS)
     return small.filter(ImageFilter.UnsharpMask(radius=1.0, percent=80))

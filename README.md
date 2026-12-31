@@ -71,7 +71,7 @@ BOX | HU selected NAV source; starting video stream
 | Key handling (extract-your-own, none shipped) | ✅ done |
 | SLIP + PRISM control framing | ✅ done |
 | Video pipeline (scale / anti-alias / RGB565 / touch map) | ✅ done |
-| Emulators (CLI + browser) | ✅ done |
+| Emulators (CLI + browser) | ✅ catalogue-accurate — real interfaces/methods + CMarshalLib encoding |
 | USB composite gadget (UVC/HID/UAC/ACM) | 🟡 ACM up; UVC/HID/UAC scaffolded |
 | Reflection-RPC interface catalogue | ✅ recovered statically from `ttn`; per-method ids/args TODO |
 | NavCore firmware teardown (QEMU harness) | ✅ image characterized — S3C6410 / Android 2.2.1; see [emulation/](emulation/) |
@@ -128,14 +128,14 @@ Why it's done this way (interoperability vs. redistributing an auth key):
 ## Repository layout
 
 ```
-src/nb1/            auth · keytool · prism · video        (the library)
+src/nb1/            auth · keytool · prism · reflection · video   (the library)
 src/scripts/        setup_usb_gadget.sh                   (ConfigFS gadget)
 tools/sim/          emulator · fullsim · aa · validate · sim
 tools/verify/       oracle.py  (firmware HMAC under emulation)
 demo/               virtual-headunit.html  (interactive emulator)
-emulation/          NavCore-in-QEMU harness (fetch · unpack · run)
+emulation/          NavCore teardown + RE harness (fetch · unpack · analyse)
 docs/               ARCHITECTURE · HARDWARE · PROTOCOL · LEGAL · PLATFORM-FAMILY + diagrams
-tests/              test_auth.py
+tests/              test_auth.py · test_reflection.py
 ```
 
 ## Fits
