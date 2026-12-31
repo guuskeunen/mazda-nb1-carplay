@@ -22,9 +22,12 @@ The panel is **480×272, RGB565**, aspect ratio 1.7647.
 CDC-ACM serial
   └── SLIP framing                     (nb1.prism: implemented)
         └── PRISM frames               (channel/seq/length header: implemented)
-              └── reflection RPC        (method calls / properties: scaffold)
-                    └── services: Authentication, SourceControl,
-                                  VideoControl, Input, AudioControl
+              └── reflection RPC        (symmetric Male/Female proxy per interface)
+                    └── interfaces (recovered from ttn 10.814): Authentication,
+                        Focus (source/NAV), ImageFlow (video), HidReport (touch/knob),
+                        Feature, Setting, Route/RouteConstructor/RouteInstruction,
+                        Location/LocationStorage/LocationCategory, ChargeStation,
+                        SpeechDialog, PositioningSensor, ResourceStatus, NavTerminate
 ```
 
 SLIP uses the standard `END=0xC0 / ESC=0xDB` byte-stuffing. Each PRISM frame
@@ -70,9 +73,11 @@ flow. Touch/knob events travel back over HID. See the live walk-through in
 
 ## 5. What is still open
 
-The wire formats above are understood; what remains is validating the exact
-**reflection-RPC method catalogue** (service call ids / argument encodings) and
-the **UVC/HID/UAC descriptors** against a real head unit — the parts marked TODO
-in [`nb1.prism`](../src/nb1/prism.py) and
-[`setup_usb_gadget.sh`](../src/scripts/setup_usb_gadget.sh). These can only be
-finished on hardware, which is where community testing helps most.
+The wire formats above are understood, and the **reflection interface catalogue** has now
+been recovered **statically from the `ttn` binary** (no car needed) — see
+[`emulation/FINDINGS.md`](../emulation/FINDINGS.md). What still remains is the exact
+**per-method call ids / argument encodings** for each interface and the **UVC/HID/UAC
+descriptors**, plus the TODOs in [`nb1.prism`](../src/nb1/prism.py) and
+[`setup_usb_gadget.sh`](../src/scripts/setup_usb_gadget.sh). The method ids can likely be
+pulled from the proxy vtables with deeper static work; the USB descriptors are best
+confirmed on a real head unit, which is where community testing helps most.

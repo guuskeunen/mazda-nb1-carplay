@@ -56,3 +56,50 @@ linux-user** (`qemu-arm`). Consequences:
 We now hold the genuine NavCore binary, its rootfs, and its kernel, fully characterized —
 the basis for running/inspecting NavCore off-device to (a) validate the head-unit
 impersonation end-to-end and (b) reverse the map / routing / DRM.
+
+## Static recon of `ttn` (10.814)
+
+`ttn` is stripped, but it is **C++**, so RTTI type-name strings survive — enough to recover
+the IPC surface **without a device**. Reproduce with [`analyze_ttn.py`](analyze_ttn.py).
+From 10.814: **1,539** auth/DRM/reflection type names (123 authentication, 129 DRM/identity,
+1,086 reflection).
+
+### Authentication — confirms the mutual-HMAC model
+`CAuthenticationMale` / `CAuthenticationFemale` / `CAuthenticationPeer` /
+`CAuthenticationBroker`, with methods that match [PROTOCOL.md](../docs/PROTOCOL.md):
+`Male::{StartAuthentication,Challenge,Result}`,
+`Female::{Request,Proof,HandleRequestSimpleAuthentication}`,
+`Peer::{GetChallenge,IsAuthenticated,SetIdentity}`, `CIdentity::GetAuthKey`. The
+"Male/Female" pairing is the reflection framework's symmetric-peer model.
+
+### Map DRM — the scheme, straight from the API
+`CDRM` + `CDRMManager` expose it: a **Blowfish** content key (`CDRM::DecodeBlowfishKey`,
+`GetEncryptionParameters`) gated by **RSA** certificate + revocation checks
+(`GetPublicKey`→`TRSAPublicKey`, `LoadCertificate`, `IsCertificateValid`, `VerifyContent`,
+`VerifyRevocations`, `CheckV2Content`), bound to device identity (`GetDeviceID`,
+`GetMachineID`, `GetMediaID`, `ConstructProtectedFile`). Consistent with the old OpenTom
+"Blowfish key" result and TomTom's encrypted-map patents — now at method granularity.
+
+### Reflection RPC interface catalogue (recovered, not guessed)
+Every interface is `iXxx` with a **Male** and **Female** generated proxy. Recovered from 10.814:
+
+| Interface | Role |
+|---|---|
+| Authentication | the mutual auth above |
+| Focus | source / NAV focus (PROTOCOL.md guessed "SourceControl") |
+| ImageFlow | the video/image stream — **where CarPlay frames go** (guessed "VideoControl") |
+| HidReport | touch digitizer + Commander knob (guessed "Input") |
+| Feature / Setting | capability + settings negotiation |
+| Route / RouteConstructor / RouteInstruction | routing |
+| Location / LocationStorage / LocationCategory | places / POIs |
+| ChargeStation | EV charging POIs |
+| SpeechDialog | voice prompts / ASR |
+| PositioningSensor | GPS / dead-reckoning sensors |
+| ResourceStatus / NavTerminate | lifecycle |
+
+This **closes most of PROTOCOL.md §5's "needs on-car validation"**: the interface names were
+tentative guesses; the real set is above, read straight from the binary. The literal names
+`SourceControl/VideoControl/AudioControl/Input` do **not** exist — the real ones are
+`Focus/ImageFlow/HidReport` (and there is no standalone audio proxy; audio rides UAC and/or
+`SpeechDialog`). Still needing hardware or deeper static work: the **per-method call ids /
+argument encodings** and the **UVC/HID/UAC USB descriptors**.

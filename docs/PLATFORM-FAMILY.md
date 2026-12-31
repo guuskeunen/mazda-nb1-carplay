@@ -55,3 +55,9 @@ units are the easiest pure-NavCore boot if we just want the engine up.
   PCM 3.1 toolkit recovered an activation-code algorithm from QNX firmware; Subaru/Harman
   work from the 2015 Miller–Valasek research). Interesting as a separate project, not a
   cheap extension of this one.
+- **Windows Embedded Automotive (WinCE)** _(backlog)_: Ford **SYNC 1/2**, **Fiat Blue&Me**
+  (also paired with TomTom as *Blue&Me TomTom*), early Kia/Hyundai **UVO**. A *different OS
+  world* — Windows CE, not Android/Linux — so nothing here transfers. But firmware is
+  downloadable, and the **WinCE-era SYNC/Blue&Me** end is far less picked over than the
+  active SYNC 3 (QNX) modding scene. Worth picking up later; emulation would hit the same
+  vendor-HAL wall as the S3C6410.
