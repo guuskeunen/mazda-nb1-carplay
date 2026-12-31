@@ -73,7 +73,9 @@ BOX | HU selected NAV source; starting video stream
 | Video pipeline (scale / anti-alias / RGB565 / touch map) | ✅ done |
 | Emulators (CLI + browser) | ✅ done |
 | USB composite gadget (UVC/HID/UAC/ACM) | 🟡 ACM up; UVC/HID/UAC scaffolded |
-| Reflection-RPC method catalogue | 🟡 framing done; catalogue needs on-car validation |
+| Reflection-RPC interface catalogue | ✅ recovered statically from `ttn`; per-method ids/args TODO |
+| NavCore firmware teardown (QEMU harness) | ✅ image characterized — S3C6410 / Android 2.2.1; see [emulation/](emulation/) |
+| Map DRM scheme (Blowfish + RSA certificate) | 🟡 scheme identified from `ttn`; format RE ongoing |
 | CarPlay receiver (node-carplay/FastCarPlay) | ⬜ to integrate |
 | On-car bring-up | ⬜ the hardware mile |
 

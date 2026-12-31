@@ -179,6 +179,22 @@
       <a href="https://github.com/guuskeunen/mazda-nb1-carplay/blob/main/docs/HARDWARE.md">hardware guide</a>.</p></details>
   </section>
 
+  <section id="internals">
+    <h2>Under the hood — NavCore teardown</h2>
+    <p>The authentication and the box↔head-unit protocol were reverse-engineered from the genuine
+       TomTom <b>NavCore</b> firmware. A companion <b>hardware-free</b> effort tears that firmware
+       down and analyses it off-device: the platform (Samsung <b>S3C6410</b>, Linux 2.6.32, Android
+       2.2.1 "fuji"), the reflection-RPC interface catalogue
+       (<code>Authentication, Focus, ImageFlow, HidReport, …</code>) recovered straight from the
+       <code>ttn</code> binary, and the map-DRM scheme (Blowfish content key + RSA certificate).
+       No firmware, maps or keys are redistributed — you analyse your own.</p>
+    <ul>
+      <li><a href="https://github.com/guuskeunen/mazda-nb1-carplay/tree/main/emulation">NavCore emulation / teardown harness</a>
+        · <a href="https://github.com/guuskeunen/mazda-nb1-carplay/blob/main/emulation/FINDINGS.md">Teardown findings</a>
+        · <a href="https://github.com/guuskeunen/mazda-nb1-carplay/blob/main/docs/PLATFORM-FAMILY.md">The NavCore family</a></li>
+    </ul>
+  </section>
+
   <section id="docs">
     <h2>Dig in</h2>
     <ul>

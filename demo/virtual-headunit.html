@@ -355,9 +355,9 @@ async function powerOn(){
   log('BOX',`verify HU proof ${hex(proofHu)} → ACCEPT (mutual)`,'ok');await sleep(300);
   const bad=(await hmacSha1(rnd(32),cat(huN,boxN))).slice(0,10);
   log('HU',`imposter (wrong key) ${hex(bad)} → REJECTED`,'bad');await sleep(500);
-  log('BOX','publish: video 960x540, hid touch+knob, audio','dim');await sleep(300);
-  log('HU','user presses NAV → SelectSource(NAV)');await sleep(300);
-  log('BOX','VideoControl.Start → streaming frames','box');await sleep(300);
+  log('BOX','publish interfaces: ImageFlow (video), HidReport (touch+knob), audio','dim');await sleep(300);
+  log('HU','user presses NAV → Focus(NAV)');await sleep(300);
+  log('BOX','ImageFlow.Start → streaming frames','box');await sleep(300);
   state='home';view='home';statusEl.textContent='CarPlay — connected';renderScreen();
   if(live&&live.kind==='vid')liveLoop();
   log('HU',live?'frames flowing; real CarPlay frame on the panel. Tap it ↓':'frames flowing; 480×272 panel live. Tap an app ↓','ok');
