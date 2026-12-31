@@ -13,6 +13,10 @@ actually boot is an iterative reverse-engineering effort (see the roadmap). Noth
 ships TomTom firmware, maps, or keys — only tooling. You bring firmware you downloaded
 for your own device.
 
+**Teardown of 10.814 is done** — the image is fully characterized: Samsung **S3C6410**
+(ARMv6), Linux **2.6.32**, an **Android 2.2.1** hybrid userland, NavCore = glibc
+`/bin/ttn`. Full result in **[FINDINGS.md](FINDINGS.md)**.
+
 ## Why this exists
 
 - **A hardware-free test oracle.** Your Pi-side impersonation (`src/nb1/auth.py`,
@@ -63,11 +67,12 @@ python3 -I unpack.py firmware/10.814.857040_ECR8.2.CAB-Fuji.cab build/10.814
 
 ## Roadmap (each milestone is verifiable in software)
 
-1. **Unpack** — CAB → `ttsystem` → carve kernel + filesystem. _Done when:_ we have a
-   kernel image and a mountable rootfs on disk.
-2. **Identify the target** — CPU/SoC, ARM machine, kernel version, init. _Done when:_ we
-   know which `qemu-system-arm -M` to aim at (the hard unknown — the NB1 SoC may need a
-   custom machine/DTB or Firmadyne-style modelling).
+1. ✅ **Unpack** — CAB → `ttsystem` (ext2 wrapper) → `contentfs` (tar) → `_zImage` +
+   ext2 `rootfs.img.new`. Done — see [FINDINGS.md](FINDINGS.md).
+2. ✅ **Identify the target** — Samsung **S3C6410** (ARM1176/ARMv6), Linux **2.6.32**,
+   **Android 2.2.1** userland, NavCore = glibc `/bin/ttn`. Consequence: S3C6410 is **not**
+   a stock QEMU machine → a full boot needs an out-of-tree S3C6410 fork (Linux) or
+   user-mode `qemu-arm` on Linux; on macOS the path is static analysis + Unicorn.
 3. **Userspace boot** — reach a shell / NavCore's init with peripherals stubbed.
    _Done when:_ NavCore's process starts.
 4. **NavCore up** — get the nav app running against stubbed display/GPS/serial.

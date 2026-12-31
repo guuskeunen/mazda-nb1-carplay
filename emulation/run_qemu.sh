@@ -18,10 +18,15 @@ command -v qemu-system-arm >/dev/null || { echo "install qemu (brew install qemu
 #   MACHINE : closest qemu machine; start generic, refine toward the real SoC/DTB
 #   CPU     : e.g. arm926, cortex-a8/a9, depending on the NB1 SoC
 #   DTB     : device tree, if the kernel needs one (may have to be built)
-KERNEL="${KERNEL:-$build/carved/kernel}"
-ROOTFS="${ROOTFS:-$build/carved/rootfs.img}"
-MACHINE="${MACHINE:-versatilepb}"     # TODO: refine to the real SoC (vexpress-a9, custom, …)
-CPU="${CPU:-arm926}"                  # TODO: set from the carved kernel
+# Target is a Samsung S3C6410 (ARM1176 / ARMv6), Android 2.2.1 / Linux 2.6.32 — see FINDINGS.md.
+# S3C6410 is NOT a stock qemu-system-arm machine, so this vendor _zImage will NOT boot as-is on
+# upstream QEMU. Full boot needs an out-of-tree S3C6410 machine (smdk6410/mini6410) on Linux; to
+# run just the userland, use user-mode `qemu-arm -L <rootfs> /bin/ttn` on Linux. Vars below are
+# the starting point once you have such a QEMU.
+KERNEL="${KERNEL:-$build/content/root/_zImage}"
+ROOTFS="${ROOTFS:-$build/content/root/rootfs.img.new}"
+MACHINE="${MACHINE:-versatilepb}"     # placeholder — no stock S3C6410 machine exists upstream
+CPU="${CPU:-arm1176}"                 # the S3C6410 core
 DTB="${DTB:-}"
 APPEND="${APPEND:-console=ttyAMA0 root=/dev/sda rw}"
 
