@@ -1,11 +1,20 @@
 # The NavCore platform family — other cars that run the same TomTom engine
 
 The Mazda **NB1 "Fuji"** is not a one-off. It is one member of a family of OEM
-in-dash units all built on TomTom's **NavCore** engine (embedded Linux: uClibc +
-Upstart init). That matters for this project because the emulation harness in
-[`emulation/`](../emulation/) targets the **shared NavCore core** — so the work that
-boots and reverses NB1's firmware generalises to the whole family. What stays
+in-dash units all built on TomTom's **NavCore** engine (embedded Linux + a stripped
+C++ application, `/bin/ttn`). That matters for this project because the extractor in
+[`emulation/`](../emulation/) targets the **shared NavCore core** — so the
+reverse-engineering of NB1's firmware generalises to the whole family. What stays
 per-vehicle is the *car-side interface* (how the box talks to the head unit).
+
+**This is now confirmed, not assumed.** Fiat Blue&Me 9.016 and Renault Carminat
+8.840 were torn down with the same tooling and diffed against NB1 10.814: they share
+a 13-interface NavCore core, the CMarshalLib wire model holds (it even appears in
+Carminat's 8.x `vehicledaemon`), and the Trip map-DRM is family-wide. The one big
+difference is telling — the CarPlay video interfaces (`ImageFlow`/`ImageFlow2`) are
+**NB1-generation only**, absent in the older integrated units, because streaming
+video to a host head unit is exactly what the NB1 box adds. Full comparison in
+**[../emulation/CATALOGUE-DIFF.md](../emulation/CATALOGUE-DIFF.md)**.
 
 ## Members (NavCore builds are community-reported — verify per device)
 
@@ -13,8 +22,8 @@ per-vehicle is the *car-side interface* (how the box talks to the head unit).
 |---|---|---|---|
 | **Mazda NB1 / NB1 Live** | Mazda 2 / 3 / 6 / CX‑5 / CX‑9, ~2012–2016 | 10.817 | **Primary target.** Car-side USB-composite protocol + HMAC auth already reversed in this repo. |
 | Mazda NVA‑SD8110 | Older Mazda | 9.865 | Same engine, earlier build. |
-| **Renault Carminat TomTom / LIVE** | Clio, Mégane III, Scénic III, Laguna III, Espace IV, Fluence, Latitude, Koleos (2009–2014); codename *beaumont* | 8.842 / 9.846 / 9.884 | **Closest cousin.** Already being reversed ([carminat-tomtom-live-re](https://github.com/andronedev/carminat-tomtom-live-re)) incl. QEMU + Ghidra. |
-| Fiat **Blue&Me TomTom** | Fiat / Lancia / Alfa | 9.016 | Same NavCore, but a portable *dock*, not built-in — very different car-side integration. |
+| **Renault Carminat TomTom / LIVE** | Clio, Mégane III, Scénic III, Laguna III, Espace IV, Fluence, Latitude, Koleos (2009–2014); codename *beaumont* | 8.842 / 9.846 / 9.884 | **Closest cousin.** Already being reversed ([carminat-tomtom-live-re](https://github.com/andronedev/carminat-tomtom-live-re)) incl. QEMU + Ghidra. **Teardown note:** the 8.840 firmware CAB has *no* nav app — its `bin/ttn` is a boot wrapper; NavCore loads from the map **SD card**. |
+| Fiat **Blue&Me TomTom** | Fiat / Lancia / Alfa | 9.016 | Same NavCore, a dockable (GO-derived) unit. **Torn down (9.016):** 14 interfaces, the shared core, no `ImageFlow` — see [CATALOGUE-DIFF](../emulation/CATALOGUE-DIFF.md). |
 | Toyota (Eclipse-based TomTom) | Some Toyota models | 7.827 / 7.833 | Older NavCore. |
 | TomTom GO / ONE / Rider (consumer) | — (standalone) | various | Pure NavCore, no car interface — the simplest emulation case. |
 

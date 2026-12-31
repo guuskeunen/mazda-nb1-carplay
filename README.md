@@ -78,6 +78,7 @@ BOX | HU selected NAV source; starting video stream
 | USB composite gadget (UVC/HID/UAC/ACM) | 🟡 ACM up; UVC/HID/UAC scaffolded |
 | Reflection-RPC interface catalogue | ✅ recovered statically from `ttn`; per-method ids/args TODO |
 | NavCore firmware teardown (QEMU harness) | ✅ image characterized — S3C6410 / Android 2.2.1; see [emulation/](emulation/) |
+| Cross-device catalogue diff | ✅ Blue&Me 9.016 + Carminat 8.840 vs NB1 — shared 13-iface core; `ImageFlow` is NB1-gen; see [CATALOGUE-DIFF](emulation/CATALOGUE-DIFF.md) |
 | Map DRM scheme (Blowfish + RSA certificate) | 🟡 scheme identified from `ttn`; format RE ongoing |
 | CarPlay receiver (node-carplay/FastCarPlay) | ⬜ to integrate |
 | On-car bring-up | ⬜ the hardware mile |
@@ -136,7 +137,7 @@ src/scripts/        setup_usb_gadget.sh                   (ConfigFS gadget)
 tools/sim/          emulator · fullsim · aa · validate · sim
 tools/verify/       oracle.py  (firmware HMAC under emulation)
 demo/               virtual-headunit.html  (interactive emulator)
-emulation/          NavCore teardown + RE harness (fetch · unpack · analyse)
+emulation/          NavCore teardown + RE harness (fetch · unpack · analyse · diff)
 docs/               ARCHITECTURE · HARDWARE · PROTOCOL · LEGAL · PLATFORM-FAMILY + diagrams
 tests/              test_auth.py · test_reflection.py
 ```
@@ -147,8 +148,10 @@ tests/              test_auth.py · test_reflection.py
 **Not** the later MZD Connect system (2016.5+).
 
 NB1 is one member of a wider TomTom **NavCore** family — Renault Carminat, Fiat
-Blue&Me, Toyota and the consumer GO/ONE units share the same engine, so the
-[emulation harness](emulation/) generalises to them. See
+Blue&Me, Toyota and the consumer GO/ONE units share the same engine. We tore down
+two siblings (Blue&Me 9.016, Carminat 8.840) and confirmed a shared 13-interface
+core — and that the CarPlay video path (`ImageFlow`) is NB1-generation only. See
+[emulation/CATALOGUE-DIFF.md](emulation/CATALOGUE-DIFF.md) and
 [docs/PLATFORM-FAMILY.md](docs/PLATFORM-FAMILY.md).
 
 ## FAQ

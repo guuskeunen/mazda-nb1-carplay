@@ -167,3 +167,10 @@ RSA/certificate gate — a parser we could publish, never keys, same ethos as th
 
 Still needing hardware or Path B: the per-method numeric selectors and the **UVC/HID/UAC USB
 descriptors**.
+
+### Confirmed across the NavCore family
+This catalogue was cross-checked by tearing down two sibling devices (Fiat Blue&Me 9.016,
+Renault Carminat 8.840) and diffing them against NB1 10.814: a 13-interface core is shared,
+the CMarshalLib wire model reappears (even in Carminat's 8.x `vehicledaemon`), and the Trip
+DRM is family-wide — while `ImageFlow`/`ImageFlow2` are NB1-generation only. Full comparison
+and method in **[CATALOGUE-DIFF.md](CATALOGUE-DIFF.md)**.
