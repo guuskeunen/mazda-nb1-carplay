@@ -131,7 +131,8 @@ src/scripts/        setup_usb_gadget.sh                   (ConfigFS gadget)
 tools/sim/          emulator · fullsim · aa · validate · sim
 tools/verify/       oracle.py  (firmware HMAC under emulation)
 demo/               virtual-headunit.html  (interactive emulator)
-docs/               ARCHITECTURE · HARDWARE · PROTOCOL · LEGAL + diagrams
+emulation/          NavCore-in-QEMU harness (fetch · unpack · run)
+docs/               ARCHITECTURE · HARDWARE · PROTOCOL · LEGAL · PLATFORM-FAMILY + diagrams
 tests/              test_auth.py
 ```
 
@@ -139,6 +140,11 @@ tests/              test_auth.py
 
 2012–2016 **Mazda CX-5 / 2 / 3 / 6 / CX-9** with factory **TomTom NB1 ("Fuji")** nav.
 **Not** the later MZD Connect system (2016.5+).
+
+NB1 is one member of a wider TomTom **NavCore** family — Renault Carminat, Fiat
+Blue&Me, Toyota and the consumer GO/ONE units share the same engine, so the
+[emulation harness](emulation/) generalises to them. See
+[docs/PLATFORM-FAMILY.md](docs/PLATFORM-FAMILY.md).
 
 ## FAQ
 

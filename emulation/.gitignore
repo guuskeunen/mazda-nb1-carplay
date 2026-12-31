@@ -1,0 +1,8 @@
+# Never commit TomTom firmware, maps, keys, or anything carved out of them.
+firmware/
+build/
+*.cab
+*.CAB
+*.img
+ttsystem
+TomTom-Cfg
